@@ -108,14 +108,14 @@ body.hasbar footer{padding-bottom:110px}
       for(const i of list.filter(x=>(x.cat||'')===c)){
         const out=typeof i.stock==='number'&&i.stock<=0;
         const key='k'+Object.keys(BY).length;BY[key]=i;
-        h+=`<div class="it${out?' out':''}"><div class="ln"><span class="n">${esc(i.name)}</span>${out?'<span class="tag">Agotado</span>':''}<span class="d"></span><span class="p">${fmt(i.price)}</span>${out||!(Number(i.price)>0)?'':`<button class="add" type="button" data-k="${key}" aria-label="Agregar ${esc(i.name)} al pedido">+</button>`}</div>${i.desc?`<div class="x">${esc(i.desc)}</div>`:''}</div>`;
+        h+=`<div class="it${out?' out':''}"><div class="ln"><span class="n">${esc(i.name)}</span>${out?'<span class="tag">Agotado</span>':''}<span class="d"></span><span class="p">${fmt(i.price)}</span>${!PEDIDOS||out||!(Number(i.price)>0)?'':`<button class="add" type="button" data-k="${key}" aria-label="Agregar ${esc(i.name)} al pedido">+</button>`}</div>${i.desc?`<div class="x">${esc(i.desc)}</div>`:''}</div>`;
       }
     }
     h+=`</section>`;
   }
   document.querySelector('nav').hidden=true;
-  document.getElementById('carta').innerHTML=h?'<p class="hintord">Tocá <b>+</b> para armar tu pedido y mandarlo desde la mesa.</p>'+h+'<p class="xlink"><a href="menu/">Ver Nuestra Cocina (comidas) ›</a></p>':'<p class="empty">La carta se está actualizando.</p>';
-  initOrder(D,BY,esc,fmt);
+  document.getElementById('carta').innerHTML=h?(PEDIDOS?'<p class="hintord">Tocá <b>+</b> para armar tu pedido y mandarlo desde la mesa.</p>':'')+h+'<p class="xlink"><a href="menu/">Ver Nuestra Cocina (comidas) ›</a></p>':'<p class="empty">La carta se está actualizando.</p>';
+  if(PEDIDOS)initOrder(D,BY,esc,fmt);
   if(D.updated)document.getElementById('foot').textContent='Precios en pesos argentinos · Actualizada el '+new Date(D.updated).toLocaleString('es-AR',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit',timeZone:'America/Argentina/Cordoba'});
 })();
 </script>
@@ -139,6 +139,7 @@ body.hasbar footer{padding-bottom:110px}
 </script>
 
 <script>
+const PEDIDOS=false; /* pedidos desde la carta: true para volver a activarlos */
 function initOrder(D,BY,esc,fmt){
   const WA=String(D.wa||'').replace(/\D/g,'');
   const ls={get(k){try{return JSON.parse(localStorage.getItem(k)||'null')}catch(_){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(_){}}};
