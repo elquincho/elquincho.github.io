@@ -1105,7 +1105,7 @@
 "type": "comida",
 "cat": "Nuestra Cocina",
 "price": 16000,
-"desc": "Medallón de carne de 200 g, pan brioche, provolone, cebolla caramelizada, panceta y papas fritas",
+"desc": "Medallón de carne de 200 g, pan brioche, provolone, cebolla caramelizada, panceta y papas fritas · Opción sin TACC (consultar)",
 "stock": null,
 "on": true,
 "ord": 37
@@ -1155,7 +1155,7 @@
 "type": "comida",
 "cat": "Nuestra Cocina",
 "price": 10000,
-"desc": "Chorizo parrillero casero, lechuga y tomate fresco, opcional chimichurri de la casa, mayonesa casera y pan artesanal",
+"desc": "Chorizo parrillero casero, lechuga y tomate fresco, opcional chimichurri de la casa, mayonesa casera y pan artesanal · Opción sin TACC (consultar)",
 "stock": null,
 "on": true,
 "ord": 40.5
@@ -1165,7 +1165,7 @@
 "type": "comida",
 "cat": "Nuestra Cocina",
 "price": 15000,
-"desc": "4 porciones",
+"desc": "4 porciones · Opción sin TACC (consultar)",
 "stock": null,
 "on": true,
 "ord": 41
@@ -1185,7 +1185,7 @@
 "type": "comida",
 "cat": "Nuestra Cocina",
 "price": 16000,
-"desc": "Ternera braseada durante 4 horas en cerveza negra y vegetales, desmenuzada en su jugo, queso provoleta fundido, mayonesa casera,  pan artesanal , acompañada de papas fritas",
+"desc": "Ternera braseada durante 4 horas en cerveza negra y vegetales, desmenuzada en su jugo, queso provoleta fundido, mayonesa casera,  pan artesanal , acompañada de papas fritas · Opción sin TACC (consultar)",
 "stock": null,
 "on": true,
 "ord": 44
@@ -1195,7 +1195,7 @@
 "type": "comida",
 "cat": "Nuestra Cocina",
 "price": 16000,
-"desc": "Bondiola de cerdo braseada en miel, mostaza y cerveza, desmenuzada , en pan artesanal, acompañada con un dips de barbacoa casera y papas fritas",
+"desc": "Bondiola de cerdo braseada en miel, mostaza y cerveza, desmenuzada , en pan artesanal, acompañada con un dips de barbacoa casera y papas fritas · Opción sin TACC (consultar)",
 "stock": null,
 "on": true,
 "ord": 45
@@ -1205,7 +1205,7 @@
 "type": "comida",
 "cat": "Nuestra Cocina",
 "price": 16000,
-"desc": "Vacío cocido lentamente hasta deshacerse,  desmenuzado con chimichurri de la casa, lechuga y tomate fresco , mayonesa casera en pan artesanal acompañado de papas fritas.",
+"desc": "Vacío cocido lentamente hasta deshacerse,  desmenuzado con chimichurri de la casa, lechuga y tomate fresco , mayonesa casera en pan artesanal acompañado de papas fritas · Opción sin TACC (consultar)",
 "stock": null,
 "on": true,
 "ord": 46
