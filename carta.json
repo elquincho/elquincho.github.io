@@ -1094,7 +1094,7 @@
 "name": "Combo Aperol + Espumantes",
 "type": "bebida",
 "cat": "Combos",
-"price": 40000,
+"price": 60000,
 "desc": "",
 "stock": null,
 "on": true,
@@ -1232,5 +1232,5 @@
 }
 ],
 "wa": "5493571571936",
-"updated": 1796502774674
+"updated": 1796514449796
 }
