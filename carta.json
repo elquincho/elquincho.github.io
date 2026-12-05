@@ -174,8 +174,8 @@
 "name": "Combo Fernet",
 "type": "bebida",
 "cat": "Combos",
-"price": 50000,
-"desc": "Fernet + 1 Coca-Cola + jarra de hielo",
+"price": 70000,
+"desc": "Fernet + 2 Coca-Cola + jarra de hielo",
 "stock": null,
 "on": true,
 "ord": 6
@@ -184,7 +184,7 @@
 "name": "Combo Vodka + Energizantes",
 "type": "bebida",
 "cat": "Combos",
-"price": 40000,
+"price": 60000,
 "desc": "Vodka Skyy / Smirnoff + energizante + jarra de hielo",
 "stock": null,
 "on": true,
@@ -1232,5 +1232,5 @@
 }
 ],
 "wa": "5493571571936",
-"updated": 1796232318507
+"updated": 1796502774674
 }
