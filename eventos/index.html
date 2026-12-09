@@ -60,6 +60,14 @@ a{color:var(--accent)}
 .state p{margin:6px 0 0;color:var(--muted)}
 .err{color:var(--bad);text-align:center;font-size:14.5px;margin:10px 0 0}
 .empty{text-align:center;color:var(--muted);padding:26px 0}
+.cp{background:linear-gradient(160deg,#1d1a17,#121110);border:1px solid #3a3029;border-radius:18px;padding:20px 18px;margin-bottom:16px;position:relative;overflow:hidden}
+.cp::after{content:"";position:absolute;left:0;right:0;top:0;height:4px;background:var(--accent)}
+.cp img{display:block;width:150px;height:auto;margin:4px auto 6px}
+.cp .t{text-align:center;font-size:12px;letter-spacing:.32em;text-transform:uppercase;color:var(--accent);font-weight:700;margin-bottom:14px}
+.cp dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:8px 14px;font-size:15px}
+.cp dt{color:var(--muted)}.cp dd{margin:0;text-align:right;font-weight:600;overflow-wrap:anywhere}
+.cp .ok{margin-top:14px;padding-top:12px;border-top:1px dashed #3a3029;text-align:center;color:var(--ok);font-weight:700}
+.cpb{display:grid;gap:10px;margin-bottom:22px}
 .sug{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;margin-bottom:22px}
 .sug h3{margin:4px 0 4px;font-size:19px}
 .sug p{margin:0 0 12px;color:var(--muted);font-size:14.5px}
@@ -124,13 +132,51 @@ async function showInvite(inv){
   if(!EV){app.innerHTML=h+stateBox('bad','!','No encontramos este evento','Puede que todavía no esté publicado o que ya haya terminado. Escribinos y lo vemos.')+waBtn('Hola! Abrí mi invitación y no aparece el evento.');return}
   const h0=await hashOf(inv.t);
   PAID=paidFor(h0);
-  if(PAID.ok){app.innerHTML=h+stateBox('ok','✓','Tu entrada está paga',`Pagaste ${fmt(PAID.amt)}. En la puerta ingresás con tu nombre, que ya figura en la lista.`)+evCard(EV)+sugBox();return}
+  if(PAID.ok){app.innerHTML=h+stateBox('ok','✓','Tu entrada está paga','En la puerta ingresás con tu nombre, que ya figura en la lista.')+cpBox(inv,EV,PAID.list)+evCard(EV)+sugBox();return}
   if(!upcoming(EV)){app.innerHTML=h+evCard(EV,'<p class="err">Este evento ya pasó.</p>');return}
   if(!EV.venta||!DATA.svc){app.innerHTML=h+evCard(EV,'<p class="muted" style="margin-top:14px">La venta online de este evento todavía no está abierta. Escribinos y te avisamos.</p>'+waBtn('Hola! Quiero pagar mi entrada para '+EV.name+'.'))+sugBox();return}
   const opts=EV.opts||[];Q={};if(opts.length===1)Q[opts[0].id]=inv.p;
   app.innerHTML=h+(PAID.pend?stateBox('wait','…','Tenés un pago en proceso','Si pagaste en efectivo, se acredita cuando lo abonás en Rapipago o Pago Fácil. Si ya lo hiciste, no hace falta pagar de nuevo.'):'')+evCard(EV,`${dtoOn(EV)?`<div class="dto">${esc(dtoTxt(EV))}</div>`:''}<div class="opts" id="opts"></div><div class="tot"><span>Total</span><b id="tot">$0</b></div><div class="save" id="save" hidden></div><button class="btn" id="pay" disabled>Elegí tus entradas</button><p class="err" id="perr" hidden></p><p class="pm">${PM}</p>`)+sugBox();
   drawOpts();
 }
+/* ---------- comprobante ---------- */
+let CP=null;
+function cpData(inv,ev,list){
+  const names=Object.fromEntries((ev.opts||[]).map(o=>[o.id,o.name]));const q={};let amt=0,at=0;const ids=[];
+  for(const p of list){amt+=Number(p.amt)||0;at=Math.max(at,Number(p.at)||0);if(p.id&&p.id!=='null')ids.push(p.id);for(const [k,n] of Object.entries(p.q||{}))q[k]=(q[k]||0)+(Number(n)||0)}
+  const items=Object.entries(q).filter(([,n])=>n>0).map(([k,n])=>`${n}× ${names[k]||k}`);
+  const qty=Object.values(q).reduce((s,n)=>s+n,0);
+  return {name:inv.n||'',ev:ev.name,when:whenTxt(ev),items:items.join(', ')||(qty?qty+' entradas':'Entradas'),amt,at:at||Date.now(),ops:ids.join(' · ')};
+}
+function cpBox(inv,ev,list){
+  CP=cpData(inv,ev,list);const d=CP;
+  const row=(k,v)=>v?`<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`:'';
+  return `<section class="cp" aria-label="Tu entrada"><img src="../logo.png" alt="El Quincho"><div class="t">Tu entrada</div><dl>${row('A nombre de',d.name)}${row('Evento',d.ev)}${row('Fecha',d.when)}${row('Entradas',d.items)}${row('Total pagado',fmt(d.amt))}${row('Pagado el',new Date(d.at).toLocaleString('es-AR',{day:'numeric',month:'numeric',year:'numeric',hour:'2-digit',minute:'2-digit'}))}${row('N° de operación',d.ops)}</dl><div class="ok">Entrada paga · Presentala en la puerta con tu nombre</div></section>
+  <div class="cpb"><button class="btn" id="cp-img">Guardar mi entrada (imagen)</button><a class="btn ghost" id="cp-wa" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(cpText())}">Enviarme la entrada por WhatsApp</a></div>`;
+}
+function cpText(){const d=CP;return `*El Quincho · Entrada*\nA nombre de: ${d.name}\n${d.ev} · ${d.when}\nEntradas: ${d.items}\nTotal pagado: ${fmt(d.amt)}${d.ops?'\nN° de operación: '+d.ops:''}\nEntrada paga: presentala en la puerta con tu nombre.\n\nVer mi entrada: ${location.origin+location.pathname}#i=${encodeURIComponent(RAW)}`}
+async function cpPng(){
+  const d=CP,W=1080,H=1520,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
+  try{await document.fonts.ready}catch(_){}
+  const g=x.createLinearGradient(0,0,W,H);g.addColorStop(0,'#1d1a17');g.addColorStop(1,'#0c0c0c');x.fillStyle=g;x.fillRect(0,0,W,H);
+  x.fillStyle='#d6955a';x.fillRect(0,0,W,14);
+  try{const im=await new Promise((ok,ko)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=ko;i.src='../logo.png'});const w=560,h=w*im.naturalHeight/im.naturalWidth;x.drawImage(im,(W-w)/2,90,w,h)}catch(_){}
+  x.textAlign='center';x.fillStyle='#d6955a';x.font='700 34px "Open Sans",sans-serif';x.fillText('E N T R A D A',W/2,330);
+  const rows=[['A nombre de',d.name],['Evento',d.ev],['Fecha',d.when],['Entradas',d.items],['Total pagado',fmt(d.amt)],['Pagado el',new Date(d.at).toLocaleString('es-AR',{day:'numeric',month:'numeric',year:'numeric',hour:'2-digit',minute:'2-digit'})],['N° de operación',d.ops]].filter(r=>r[1]);
+  let y=430;
+  for(const [k,v] of rows){x.textAlign='left';x.fillStyle='#a59f98';x.font='400 34px "Open Sans",sans-serif';x.fillText(k,90,y);
+    x.fillStyle='#f6f4f1';x.font='700 40px "Open Sans",sans-serif';const words=String(v).split(' ');let line='',ly=y+52;
+    for(const wd of words){const t=line?line+' '+wd:wd;if(x.measureText(t).width>900&&line){x.fillText(line,90,ly);line=wd;ly+=50}else line=t}x.fillText(line,90,ly);y=ly+62}
+  x.strokeStyle='#3a3029';x.setLineDash([12,10]);x.lineWidth=3;x.beginPath();const ly2=Math.max(y-10,H-200);x.moveTo(90,ly2);x.lineTo(W-90,ly2);x.stroke();
+  x.textAlign='center';x.fillStyle='#8fd3a8';x.font='700 40px "Open Sans",sans-serif';x.fillText('Entrada paga · Presentala en la puerta',W/2,ly2+75);
+  x.fillStyle='#a59f98';x.font='400 30px "Open Sans",sans-serif';x.fillText('El Quincho · Villa Ascasubi',W/2,ly2+125);
+  return new Promise(r=>c.toBlob(r,'image/png'));
+}
+document.addEventListener('click',async e=>{if(e.target.id!=='cp-img'||!CP)return;const b=e.target;b.disabled=true;b.textContent='Generando…';
+  try{const blob=await cpPng();const fn='Entrada El Quincho - '+(CP.name||'entrada').replace(/[^\w áéíóúñÁÉÍÓÚÑ-]/g,'')+'.png';const f=new File([blob],fn,{type:'image/png'});
+    if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:'Entrada El Quincho'})}catch(_){}}
+    else{const u=URL.createObjectURL(blob);const a=document.createElement('a');a.href=u;a.download=fn;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}}
+  catch(x){console.warn(x)}finally{b.disabled=false;b.textContent='Guardar mi entrada (imagen)'}});
 function sugBox(){
   if(!DATA.svc||!DATA.pk)return '';
   return `<section class="sug" aria-labelledby="sg-t"><div class="lbl">Sumá a alguien</div><h3 id="sg-t">¿Querés que invitemos a alguien más?</h3><p>Dejanos su nombre y su WhatsApp. Lo revisamos y, si hay lugar, le mandamos su invitación.</p>
@@ -173,11 +219,11 @@ document.addEventListener('click',async e=>{if(e.target.id!=='pay'||!EV)return;c
   const q=Object.entries(Q).filter(([,n])=>n>0).map(([k,n])=>k+':'+n).join(',');
   try{
     const r=await fetch(DATA.svc+'?a=pay&d='+encodeURIComponent(RAW)+'&q='+encodeURIComponent(q));const j=await r.json();
-    if(j.ok&&j.url){location.href=j.url;return}
+    if(j.ok&&j.url){try{sessionStorage.setItem('eq-sel',JSON.stringify({e:EV.id,q:Object.fromEntries(Object.entries(Q).filter(([,n])=>n>0)),t:total()}))}catch(_){}location.href=j.url;return}
     throw new Error(j.paid?'Esta entrada ya figura como paga. Si creés que es un error, escribinos.':(j.msg||'No se pudo iniciar el pago.'));
   }catch(x){er.textContent=(x&&x.message&&!/fetch|network|json/i.test(x.message))?x.message:'No se pudo conectar con Mercado Pago. Probá de nuevo en un rato.';er.hidden=false;drawOpts()}
 });
-function paidFor(h){const out={ok:false,pend:false,amt:0};const P=(DATA.pagos&&DATA.pagos.p)||{};for(const k in P){const p=P[k];if(p.h!==h)continue;if(p.st==='approved'){out.ok=true;out.amt+=Number(p.amt)||0}else if(p.st==='pending'||p.st==='in_process')out.pend=true}return out}
+function paidFor(h){const out={ok:false,pend:false,amt:0,list:[]};const P=(DATA.pagos&&DATA.pagos.p)||{};for(const k in P){const p=P[k];if(p.h!==h)continue;if(p.st==='approved'){out.ok=true;out.amt+=Number(p.amt)||0;out.list.push({id:k,...p})}else if(p.st==='pending'||p.st==='in_process')out.pend=true}return out}
 const stateBox=(k,ic,t,p)=>`<div class="state ${k}"><div class="ic" aria-hidden="true">${ic}</div><h2>${esc(t)}</h2><p>${esc(p)}</p></div>`;
 const waBtn=t=>`<a class="btn ghost" style="margin-top:14px" href="${waLink(t)}" target="_blank" rel="noopener">Escribinos por WhatsApp</a>`;
 
@@ -190,7 +236,8 @@ async function showReturn(qs){
   if(pid&&pid!=='null'&&DATA.svc){try{const r=await fetch(DATA.svc+'?a=check&id='+encodeURIComponent(pid));const j=await r.json();if(j.ok){st=j.st;amt=j.amt}}catch(_){}}
   const ev=inv&&(DATA.eventos||[]).find(e=>e.id===inv.e);
   let h;
-  if(st==='approved')h=stateBox('ok','✓','¡Listo, entrada paga!',(amt?`Recibimos ${fmt(amt)}. `:'')+'Ya figurás en la lista: en la puerta ingresás con tu nombre. ¡Te esperamos!');
+  let sel={};try{sel=JSON.parse(sessionStorage.getItem('eq-sel')||'{}')}catch(_){}
+  if(st==='approved'){h=stateBox('ok','✓','¡Listo, entrada paga!','Ya figurás en la lista: en la puerta ingresás con tu nombre. ¡Te esperamos!');if(inv&&ev){RAW=qs.get('d');h+=cpBox(inv,ev,[{id:pid,amt:amt||sel.t||0,q:sel.e===ev.id?sel.q:{},at:Date.now()}]);app.innerHTML=h;history.replaceState(null,'','./#i='+encodeURIComponent(qs.get('d')));return}}
   else if(st==='pending'||st==='in_process')h=stateBox('wait','…','Pago pendiente','Si elegiste pagar en efectivo, se confirma cuando lo abonás en Rapipago o Pago Fácil. Te esperamos.');
   else h=stateBox('bad','!','El pago no se completó','No se te cobró nada. Podés intentarlo de nuevo desde tu invitación.')+`<a class="btn" href="${esc(back)}">Volver a mi invitación</a>`;
   app.innerHTML=h+(ev?evCard(ev):'');
