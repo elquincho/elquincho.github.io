@@ -67,7 +67,8 @@ function pay_(d, q) {
   String(q || '').split(',').forEach(function (part) {
     var kv = part.split(':'), o = opts[kv[0]], n = parseInt(kv[1], 10) || 0;
     if (!o || n <= 0) return;
-    items.push({ id: o.id, title: ev.name + ' · ' + o.name, quantity: n, unit_price: Number(o.price), currency_id: 'ARS' });
+    var dto = dtoActivo_(ev);
+    items.push({ id: o.id, title: ev.name + ' · ' + o.name + (dto ? ' (online anticipada -' + dto + '%)' : ''), quantity: n, unit_price: precioOnline_(Number(o.price), dto), currency_id: 'ARS' });
     qty += n; sel[o.id] = n;
   });
   if (!items.length) return { ok: false, msg: 'Elegí al menos una entrada.' };
@@ -100,6 +101,15 @@ function pay_(d, q) {
   var j = JSON.parse(r.getContentText());
   return { ok: true, url: j.init_point };
 }
+
+/* ---------- descuento por pago online anticipado ---------- */
+function dtoActivo_(ev) {
+  var d = ev && ev.dto, pct = Math.round(Number(d && d.pct) || 0);
+  if (pct < 1 || pct > 90) return 0;
+  if (d.hasta && todayStr_() > d.hasta) return 0;
+  return pct;
+}
+function precioOnline_(precio, pct) { return pct ? Math.round(precio * (100 - pct) / 100) : precio; }
 
 /* ---------- sugerencias de acompañantes ---------- */
 function sug_(d, c) {

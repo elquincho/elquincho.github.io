@@ -35,6 +35,9 @@ a{color:var(--accent)}
 .opt .n{flex:1}.opt .n small{display:block;color:var(--muted);font-size:13.5px}
 .opt .p{font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
 .opts{margin-top:14px}
+.opt .p s{color:var(--muted);font-weight:400;font-size:14px;margin-right:6px}
+.dto{display:inline-block;margin-top:14px;padding:6px 12px;border-radius:999px;background:rgba(214,149,90,.16);color:var(--accent);font-weight:700;font-size:14px}
+.save{color:var(--ok);font-size:14px;font-weight:600;text-align:right;margin:-6px 0 12px}
 .step{display:flex;align-items:center;gap:6px}
 .step button{width:44px;height:44px;border-radius:999px;border:1px solid var(--accent);background:transparent;color:var(--accent);font:600 22px/1 var(--f-body);cursor:pointer}
 .step button:disabled{opacity:.3;cursor:default}
@@ -87,6 +90,10 @@ function todayStr(){const d=new Date();return d.getFullYear()+'-'+String(d.getMo
 function evDate(e){if(!e.date)return null;const [y,m,d]=e.date.split('-').map(Number);return new Date(y,m-1,d)}
 function whenTxt(e){const d=evDate(e);let s=d?d.toLocaleDateString('es-AR',{weekday:'long',day:'numeric',month:'long'}):'';s=s.charAt(0).toUpperCase()+s.slice(1);return s+(e.time?' · '+e.time+' hs':'')}
 const upcoming=e=>!e.date||e.date>=todayStr();
+function dtoOn(e){const d=e&&e.dto,p=Math.round(Number(d&&d.pct)||0);if(p<1||p>90)return 0;if(d.hasta&&todayStr()>d.hasta)return 0;return p}
+const pOn=(price,pct)=>pct?Math.round(price*(100-pct)/100):Number(price)||0;
+function dtoTxt(e){const p=dtoOn(e);if(!p)return '';const d=e.dto.hasta?(()=>{const [y,m,dd]=e.dto.hasta.split('-').map(Number);return new Date(y,m-1,dd).toLocaleDateString('es-AR',{weekday:'long',day:'numeric',month:'long'})})():'';return p+'% de descuento pagando online'+(d?' hasta el '+d:' anticipado')}
+const priceH=(e,o)=>{const p=dtoOn(e);return p?`<s>${fmt(o.price)}</s>${fmt(pOn(o.price,p))}`:fmt(o.price)};
 function b64d(s){s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';const bin=atob(s);const u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return new TextDecoder().decode(u)}
 function readInvite(raw){try{const o=JSON.parse(b64d(raw));if(!o||typeof o.t!=='string'||!/^[a-z0-9]{12,40}$/.test(o.t)||typeof o.e!=='string')return null;o.p=Math.max(1,Math.min(30,parseInt(o.p,10)||1));o.n=String(o.n||'').slice(0,80);return o}catch(_){return null}}
 async function hashOf(t){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('eq|'+t));return Array.from(new Uint8Array(b),x=>x.toString(16).padStart(2,'0')).join('').slice(0,32)}
@@ -102,7 +109,7 @@ function showList(){
   const evs=(DATA.eventos||[]).filter(upcoming).sort((a,b)=>String(a.date).localeCompare(String(b.date)));
   let h='<h1>Próximos eventos</h1><div class="rule"></div>';
   if(!evs.length){app.innerHTML=h+'<div class="empty">Pronto anunciamos el próximo evento.</div>';return}
-  h+=evs.map(e=>evCard(e,`<div class="opts">${(e.opts||[]).map(o=>`<div class="opt"><div class="n">${esc(o.name)}${o.desc?`<small>${esc(o.desc)}</small>`:''}</div><div class="p">${fmt(o.price)}</div></div>`).join('')}</div>
+  h+=evs.map(e=>evCard(e,`${dtoOn(e)&&e.venta?`<div class="dto">${esc(dtoTxt(e))}</div>`:''}<div class="opts">${(e.opts||[]).map(o=>`<div class="opt"><div class="n">${esc(o.name)}${o.desc?`<small>${esc(o.desc)}</small>`:''}</div><div class="p">${e.venta?priceH(e,o):fmt(o.price)}</div></div>`).join('')}</div>
     <p class="muted" style="font-size:14px;margin:12px 0 14px">Ingreso solo con invitación. Si ya la recibiste, comprá tu entrada desde el link que te mandamos.</p>
     <a class="btn ghost" href="${waLink('Hola! Quisiera una invitación para '+e.name+' ('+whenTxt(e)+').')}" target="_blank" rel="noopener">Pedir invitación por WhatsApp</a>`)).join('');
   app.innerHTML=h;
@@ -121,7 +128,7 @@ async function showInvite(inv){
   if(!upcoming(EV)){app.innerHTML=h+evCard(EV,'<p class="err">Este evento ya pasó.</p>');return}
   if(!EV.venta||!DATA.svc){app.innerHTML=h+evCard(EV,'<p class="muted" style="margin-top:14px">La venta online de este evento todavía no está abierta. Escribinos y te avisamos.</p>'+waBtn('Hola! Quiero pagar mi entrada para '+EV.name+'.'))+sugBox();return}
   const opts=EV.opts||[];Q={};if(opts.length===1)Q[opts[0].id]=inv.p;
-  app.innerHTML=h+(PAID.pend?stateBox('wait','…','Tenés un pago en proceso','Si pagaste en efectivo, se acredita cuando lo abonás en Rapipago o Pago Fácil. Si ya lo hiciste, no hace falta pagar de nuevo.'):'')+evCard(EV,`<div class="opts" id="opts"></div><div class="tot"><span>Total</span><b id="tot">$0</b></div><button class="btn" id="pay" disabled>Elegí tus entradas</button><p class="err" id="perr" hidden></p><p class="pm">${PM}</p>`)+sugBox();
+  app.innerHTML=h+(PAID.pend?stateBox('wait','…','Tenés un pago en proceso','Si pagaste en efectivo, se acredita cuando lo abonás en Rapipago o Pago Fácil. Si ya lo hiciste, no hace falta pagar de nuevo.'):'')+evCard(EV,`${dtoOn(EV)?`<div class="dto">${esc(dtoTxt(EV))}</div>`:''}<div class="opts" id="opts"></div><div class="tot"><span>Total</span><b id="tot">$0</b></div><div class="save" id="save" hidden></div><button class="btn" id="pay" disabled>Elegí tus entradas</button><p class="err" id="perr" hidden></p><p class="pm">${PM}</p>`)+sugBox();
   drawOpts();
 }
 function sugBox(){
@@ -153,12 +160,13 @@ document.addEventListener('submit',async e=>{if(e.target.id!=='sgf')return;e.pre
   finally{b.disabled=false;b.textContent='Enviar otra sugerencia'}
 });
 function used(){return Object.values(Q).reduce((s,n)=>s+n,0)}
-function total(){return (EV.opts||[]).reduce((s,o)=>s+(Q[o.id]||0)*(Number(o.price)||0),0)}
+function total(){const p=dtoOn(EV);return (EV.opts||[]).reduce((s,o)=>s+(Q[o.id]||0)*pOn(o.price,p),0)}
+function full(){return (EV.opts||[]).reduce((s,o)=>s+(Q[o.id]||0)*(Number(o.price)||0),0)}
 function drawOpts(){
   const u=used(),left=INV.p-u;
-  $('#opts').innerHTML=(EV.opts||[]).map(o=>{const q=Q[o.id]||0;return `<div class="opt"><div class="n">${esc(o.name)}<small>${fmt(o.price)} por persona${o.desc?' · '+esc(o.desc):''}</small></div><div class="step"><button data-o="${esc(o.id)}" data-d="-1" aria-label="Quitar ${esc(o.name)}"${q?'':' disabled'}>−</button><output aria-live="polite">${q}</output><button data-o="${esc(o.id)}" data-d="1" aria-label="Agregar ${esc(o.name)}"${left>0?'':' disabled'}>+</button></div></div>`}).join('')+
+  $('#opts').innerHTML=(EV.opts||[]).map(o=>{const q=Q[o.id]||0;return `<div class="opt"><div class="n">${esc(o.name)}<small>${dtoOn(EV)?`<s>${fmt(o.price)}</s> ${fmt(pOn(o.price,dtoOn(EV)))}`:fmt(o.price)} por persona${o.desc?' · '+esc(o.desc):''}</small></div><div class="step"><button data-o="${esc(o.id)}" data-d="-1" aria-label="Quitar ${esc(o.name)}"${q?'':' disabled'}>−</button><output aria-live="polite">${q}</output><button data-o="${esc(o.id)}" data-d="1" aria-label="Agregar ${esc(o.name)}"${left>0?'':' disabled'}>+</button></div></div>`}).join('')+
     (INV.p>1?`<div class="muted" style="font-size:13.5px;padding-top:8px">${left>0?`Podés elegir ${left} ${left===1?'entrada más':'entradas más'} (hasta ${INV.p} en total).`:'Ya elegiste las entradas de toda tu reserva.'}</div>`:'');
-  const t=total(),b=$('#pay');$('#tot').textContent=fmt(t);b.disabled=!u;b.textContent=u?'Pagar '+fmt(t):'Elegí tus entradas';
+  const t=total(),b=$('#pay');$('#tot').textContent=fmt(t);const sv=$('#save'),ah=full()-t;sv.hidden=!(ah>0);sv.textContent='Ahorrás '+fmt(ah)+' pagando online';b.disabled=!u;b.textContent=u?'Pagar '+fmt(t):'Elegí tus entradas';
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-o]');if(!b||!EV)return;const id=b.dataset.o,d=+b.dataset.d;const q=(Q[id]||0)+d;if(q<0||used()+d>INV.p)return;Q[id]=q;drawOpts()});
 document.addEventListener('click',async e=>{if(e.target.id!=='pay'||!EV)return;const b=e.target,er=$('#perr');er.hidden=true;b.disabled=true;b.textContent='Abriendo Mercado Pago…';

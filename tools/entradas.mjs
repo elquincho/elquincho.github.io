@@ -63,7 +63,9 @@ function publicar(dir) {
     const opts = (Array.isArray(e.opts) ? e.opts : [])
       .filter(o => o && o.id && o.name && Number(o.price) > 0)
       .map(o => ({ id: String(o.id).replace(/[^a-zA-Z0-9_-]/g, ''), name: clean(o.name).slice(0, 80), price: Math.round(Number(o.price)), desc: clean(o.desc).slice(0, 160) }));
-    out.push({ id, name: clean(e.name).slice(0, 120), date: e.date || '', time: e.time || '', desc: clean(e.desc), img, opts, venta: !!e.venta && opts.length > 0 });
+    const pct = Math.round(Number(e.dto && e.dto.pct) || 0);
+    const dto = pct >= 1 && pct <= 90 ? { pct, hasta: /^\d{4}-\d{2}-\d{2}$/.test(String(e.dto.hasta || '')) ? e.dto.hasta : '' } : null;
+    out.push({ id, name: clean(e.name).slice(0, 120), date: e.date || '', time: e.time || '', desc: clean(e.desc), img, opts, venta: !!e.venta && opts.length > 0, dto });
   }
   out.sort((a, b) => String(a.date).localeCompare(String(b.date)));
   for (const f of fs.readdirSync(path.join(EVDIR, 'flyers'))) if (!keep.has(f)) fs.unlinkSync(path.join(EVDIR, 'flyers', f));
