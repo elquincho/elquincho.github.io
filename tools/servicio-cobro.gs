@@ -132,7 +132,9 @@ function sug_(d, c) {
 /* ---------- confirmar y anotar pagos ---------- */
 function mp_(url) {
   var r = UrlFetchApp.fetch(url, { muteHttpExceptions: true, headers: { Authorization: 'Bearer ' + prop_('MP_TOKEN') } });
-  if (r.getResponseCode() >= 300) throw new Error('Mercado Pago ' + r.getResponseCode() + ': ' + r.getContentText().slice(0, 300));
+  var c = r.getResponseCode();
+  if (c === 401 || c === 403) throw new Error('Mercado Pago rechazó la clave (' + c + '). Revisá que MP_TOKEN sea el Access Token de PRODUCCIÓN (empieza con APP_USR-, no la Public Key ni una clave de prueba TEST-) y que las credenciales de producción estén activadas. Detalle: ' + r.getContentText().slice(0, 200));
+  if (c >= 300) throw new Error('Mercado Pago ' + c + ': ' + r.getContentText().slice(0, 300));
   return JSON.parse(r.getContentText());
 }
 function entry_(pay) {
@@ -208,11 +210,15 @@ function ghJson_(p) {
 
 /* ---------- puesta en marcha (ejecutar una vez) ---------- */
 function instalar() {
-  prop_('MP_TOKEN'); prop_('GH_TOKEN');
+  var tok = prop_('MP_TOKEN'); prop_('GH_TOKEN');
+  if (tok.indexOf('APP_USR-') !== 0) throw new Error('MP_TOKEN no parece un Access Token de producción: tiene que empezar con APP_USR-. Copiá el "Access Token" de Credenciales de producción (no la Public Key).');
+  ghJson_('eventos/eventos.json');
+  console.log('GitHub OK.');
+  revisarPagos();
+  console.log('Mercado Pago OK: la clave puede leer los pagos de la cuenta.');
   ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'revisarPagos') ScriptApp.deleteTrigger(t); });
   ScriptApp.newTrigger('revisarPagos').timeBased().everyMinutes(10).create();
-  var me = mp_('https://api.mercadopago.com/users/me');
-  ghJson_('eventos/eventos.json');
-  revisarPagos();
-  console.log('Listo. Cuenta de Mercado Pago: ' + (me.nickname || me.id) + ' · ' + (me.first_name || '') + ' ' + (me.last_name || '') + '. GitHub OK. Revisión automática cada 10 minutos.');
+  var cuenta = '';
+  try { var me = mp_('https://api.mercadopago.com/users/me'); cuenta = ' Cuenta: ' + (me.nickname || me.id) + '.'; } catch (x) { }
+  console.log('Listo.' + cuenta + ' Revisión automática cada 10 minutos.');
 }
