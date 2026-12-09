@@ -8,6 +8,8 @@
 // <carpeta> tiene lo leído de la base de datos de la app:
 //   eventos.json  (colección "eventos")      imgs.json (colección "eventos_img")
 //   guests.json   (colección "guests")       cobro.json (documento meta/cobro)
+//   clave.json    (documento meta/clave)     sug.json   (colección "sugerencias", alcanza con los id)
+//   node tools/entradas.mjs sugerencias <carpeta>  imprime (JSON) las sugerencias nuevas a guardar en la app
 // Cada archivo puede ser una lista de documentos {id, data, version} o de objetos planos con id.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -67,10 +69,12 @@ function publicar(dir) {
   for (const f of fs.readdirSync(path.join(EVDIR, 'flyers'))) if (!keep.has(f)) fs.unlinkSync(path.join(EVDIR, 'flyers', f));
   const svc = typeof cobro.svcUrl === 'string' && /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(cobro.svcUrl.trim()) ? cobro.svcUrl.trim() : '';
   const wa = String(cobro.waPedidos || '').replace(/\D/g, '');
-  const next = { svc, wa, eventos: out };
+  const clave = one(load(dir, 'clave.json', {}));
+  const pk = typeof clave.pub === 'string' && /^[A-Za-z0-9+/=]{300,}$/.test(clave.pub) ? clave.pub : '';
+  const next = { svc, wa, pk, eventos: out };
   const fp = path.join(EVDIR, 'eventos.json');
   let prev = null; try { prev = JSON.parse(fs.readFileSync(fp, 'utf8')); } catch {}
-  const same = prev && JSON.stringify({ svc: prev.svc, wa: prev.wa, eventos: prev.eventos }) === JSON.stringify(next);
+  const same = prev && JSON.stringify({ svc: prev.svc, wa: prev.wa, pk: prev.pk || '', eventos: prev.eventos }) === JSON.stringify(next);
   if (!same) fs.writeFileSync(fp, JSON.stringify({ updated: Date.now(), ...next }, null, 1) + '\n');
   console.log(JSON.stringify({ cambio: !same, publicados: out.map(e => `${e.name} (${e.date}) venta ${e.venta ? 'abierta' : 'cerrada'}`), cobroOnline: !!svc }));
 }
@@ -122,6 +126,36 @@ function pagos(dir) {
   console.log(JSON.stringify({ ops, resumen, pagosEnArchivo: Object.keys(P).length }, null, 1));
 }
 
+function sugerencias(dir) {
+  const clave = one(load(dir, 'clave.json', {}));
+  if (!clave.priv) { console.log(JSON.stringify({ ops: [], resumen: ['Falta meta/clave'] })); return; }
+  const key = crypto.createPrivateKey({ key: Buffer.from(clave.priv, 'base64'), format: 'der', type: 'pkcs8' });
+  const have = new Set(docs(load(dir, 'sug.json', [])).map(d => String(d.id)));
+  const guests = docs(load(dir, 'guests.json', []));
+  const byHash = {}; for (const g of guests) if (g.ptok) byHash[hashOf(g.ptok)] = g;
+  const evs = Object.fromEntries(docs(load(dir, 'eventos.json', [])).map(e => [e.id, e]));
+  let S = [];
+  try { S = (JSON.parse(fs.readFileSync(path.join(EVDIR, 'sugerencias.json'), 'utf8')).s) || []; } catch {}
+  const ops = [], resumen = [];
+  for (const x of S) {
+    const id = String(x.id || '').replace(/[^a-zA-Z0-9_-]/g, '');
+    if (!id || have.has(id)) continue;
+    let d;
+    try { d = JSON.parse(crypto.privateDecrypt({ key, padding: crypto.constants.RSA_PKCS1_OAEP_PADDING, oaepHash: 'sha256' }, Buffer.from(String(x.c), 'base64')).toString('utf8')); }
+    catch { resumen.push(`Sugerencia ${id}: no se pudo leer`); continue; }
+    const g = byHash[x.h] || null;
+    const data = {
+      name: clean(d.n).slice(0, 60), tel: clean(d.t).replace(/[^\d+ ()-]/g, '').slice(0, 24), note: clean(d.c).slice(0, 120),
+      by: g ? g.name : 'Invitado sin identificar', byId: g ? g.id : null, ev: x.e || null, evName: (evs[x.e] || {}).name || '',
+      at: Number(x.at) || Date.now(), estado: 'nueva'
+    };
+    if (!data.name) continue;
+    ops.push({ op: 'set', path: 'sugerencias/' + id, data });
+    resumen.push(`${data.name} (sugerido por ${data.by})`);
+  }
+  console.log(JSON.stringify({ ops, resumen }, null, 1));
+}
+
 const [cmd, dir] = process.argv.slice(2);
-if (!dir || !['publicar', 'pagos'].includes(cmd)) { console.error('Uso: node tools/entradas.mjs publicar|pagos <carpeta>'); process.exit(2); }
-if (cmd === 'publicar') publicar(path.resolve(dir)); else pagos(path.resolve(dir));
+if (!dir || !['publicar', 'pagos', 'sugerencias'].includes(cmd)) { console.error('Uso: node tools/entradas.mjs publicar|pagos|sugerencias <carpeta>'); process.exit(2); }
+if (cmd === 'publicar') publicar(path.resolve(dir)); else if (cmd === 'pagos') pagos(path.resolve(dir)); else sugerencias(path.resolve(dir));

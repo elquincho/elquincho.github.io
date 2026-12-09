@@ -57,6 +57,14 @@ a{color:var(--accent)}
 .state p{margin:6px 0 0;color:var(--muted)}
 .err{color:var(--bad);text-align:center;font-size:14.5px;margin:10px 0 0}
 .empty{text-align:center;color:var(--muted);padding:26px 0}
+.sug{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;margin-bottom:22px}
+.sug h3{margin:4px 0 4px;font-size:19px}
+.sug p{margin:0 0 12px;color:var(--muted);font-size:14.5px}
+.sug label{display:block;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:600;margin:12px 0 6px}
+.sug input{width:100%;min-height:48px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:#0f0e0e;color:var(--fg);font:16px var(--f-body)}
+.sug input:focus{outline:2px solid var(--accent);outline-offset:1px}
+.sug .btn{margin-top:16px}
+.sug .okmsg{color:var(--ok);text-align:center;margin:12px 0 0;font-weight:600}
 footer{margin-top:30px;padding-block:20px 36px;border-top:1px solid var(--line);text-align:center;color:var(--muted);font-size:13px}
 footer a{color:var(--muted)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -109,13 +117,41 @@ async function showInvite(inv){
   if(!EV){app.innerHTML=h+stateBox('bad','!','No encontramos este evento','Puede que todavía no esté publicado o que ya haya terminado. Escribinos y lo vemos.')+waBtn('Hola! Abrí mi invitación y no aparece el evento.');return}
   const h0=await hashOf(inv.t);
   PAID=paidFor(h0);
-  if(PAID.ok){app.innerHTML=h+stateBox('ok','✓','Tu entrada está paga',`Pagaste ${fmt(PAID.amt)}. En la puerta ingresás con tu nombre, que ya figura en la lista.`)+evCard(EV);return}
+  if(PAID.ok){app.innerHTML=h+stateBox('ok','✓','Tu entrada está paga',`Pagaste ${fmt(PAID.amt)}. En la puerta ingresás con tu nombre, que ya figura en la lista.`)+evCard(EV)+sugBox();return}
   if(!upcoming(EV)){app.innerHTML=h+evCard(EV,'<p class="err">Este evento ya pasó.</p>');return}
-  if(!EV.venta||!DATA.svc){app.innerHTML=h+evCard(EV,'<p class="muted" style="margin-top:14px">La venta online de este evento todavía no está abierta. Escribinos y te avisamos.</p>'+waBtn('Hola! Quiero pagar mi entrada para '+EV.name+'.'));return}
+  if(!EV.venta||!DATA.svc){app.innerHTML=h+evCard(EV,'<p class="muted" style="margin-top:14px">La venta online de este evento todavía no está abierta. Escribinos y te avisamos.</p>'+waBtn('Hola! Quiero pagar mi entrada para '+EV.name+'.'))+sugBox();return}
   const opts=EV.opts||[];Q={};if(opts.length===1)Q[opts[0].id]=inv.p;
-  app.innerHTML=h+(PAID.pend?stateBox('wait','…','Tenés un pago en proceso','Si pagaste en efectivo, se acredita cuando lo abonás en Rapipago o Pago Fácil. Si ya lo hiciste, no hace falta pagar de nuevo.'):'')+evCard(EV,`<div class="opts" id="opts"></div><div class="tot"><span>Total</span><b id="tot">$0</b></div><button class="btn" id="pay" disabled>Elegí tus entradas</button><p class="err" id="perr" hidden></p><p class="pm">${PM}</p>`);
+  app.innerHTML=h+(PAID.pend?stateBox('wait','…','Tenés un pago en proceso','Si pagaste en efectivo, se acredita cuando lo abonás en Rapipago o Pago Fácil. Si ya lo hiciste, no hace falta pagar de nuevo.'):'')+evCard(EV,`<div class="opts" id="opts"></div><div class="tot"><span>Total</span><b id="tot">$0</b></div><button class="btn" id="pay" disabled>Elegí tus entradas</button><p class="err" id="perr" hidden></p><p class="pm">${PM}</p>`)+sugBox();
   drawOpts();
 }
+function sugBox(){
+  if(!DATA.svc||!DATA.pk)return '';
+  return `<section class="sug" aria-labelledby="sg-t"><div class="lbl">Sumá a alguien</div><h3 id="sg-t">¿Querés que invitemos a alguien más?</h3><p>Dejanos su nombre y su WhatsApp. Lo revisamos y, si hay lugar, le mandamos su invitación.</p>
+  <form id="sgf" novalidate><label for="sg-n">Nombre y apellido</label><input id="sg-n" maxlength="50" autocomplete="off" required>
+  <label for="sg-t2">WhatsApp</label><input id="sg-t2" type="tel" inputmode="tel" maxlength="20" placeholder="Ej: 3571 123456" autocomplete="off" required>
+  <label for="sg-c">Comentario (opcional)</label><input id="sg-c" maxlength="60" placeholder="Ej: es mi primo" autocomplete="off">
+  <button class="btn ghost" id="sg-go" type="submit">Enviar sugerencia</button><p class="err" id="sg-err" hidden></p><p class="okmsg" id="sg-ok" hidden></p></form></section>`;
+}
+async function encSug(obj){
+  const der=Uint8Array.from(atob(DATA.pk),c=>c.charCodeAt(0));
+  const k=await crypto.subtle.importKey('spki',der,{name:'RSA-OAEP',hash:'SHA-256'},false,['encrypt']);
+  let o={...obj};let b=new TextEncoder().encode(JSON.stringify(o));
+  while(b.length>190&&o.c){o.c=o.c.slice(0,-5);b=new TextEncoder().encode(JSON.stringify(o))}
+  while(b.length>190){o.n=o.n.slice(0,-3);b=new TextEncoder().encode(JSON.stringify(o))}
+  const c=new Uint8Array(await crypto.subtle.encrypt({name:'RSA-OAEP'},k,b));let s='';c.forEach(x=>s+=String.fromCharCode(x));return btoa(s);
+}
+document.addEventListener('submit',async e=>{if(e.target.id!=='sgf')return;e.preventDefault();
+  const n=$('#sg-n').value.trim().replace(/\s+/g,' '),t=$('#sg-t2').value.trim(),c=$('#sg-c').value.trim(),er=$('#sg-err'),ok=$('#sg-ok'),b=$('#sg-go');
+  er.hidden=true;ok.hidden=true;
+  if(n.length<3){er.textContent='Poné el nombre y apellido.';er.hidden=false;return}
+  if(t.replace(/\D/g,'').length<8){er.textContent='Revisá el WhatsApp: código de área y número.';er.hidden=false;return}
+  b.disabled=true;b.textContent='Enviando…';
+  try{const enc=await encSug({n,t,c});const r=await fetch(DATA.svc+'?a=sug&d='+encodeURIComponent(RAW)+'&c='+encodeURIComponent(enc));const j=await r.json();
+    if(!j.ok)throw new Error(j.msg||'');
+    ok.textContent='¡Gracias! Recibimos tu sugerencia de '+n.split(' ')[0]+'.';ok.hidden=false;e.target.reset();
+  }catch(x){er.textContent=(x&&x.message&&!/fetch|network|json/i.test(x.message))?x.message:'No se pudo enviar. Probá de nuevo en un rato.';er.hidden=false}
+  finally{b.disabled=false;b.textContent='Enviar otra sugerencia'}
+});
 function used(){return Object.values(Q).reduce((s,n)=>s+n,0)}
 function total(){return (EV.opts||[]).reduce((s,o)=>s+(Q[o.id]||0)*(Number(o.price)||0),0)}
 function drawOpts(){

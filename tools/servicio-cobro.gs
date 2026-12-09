@@ -4,6 +4,7 @@
  * Qué hace:
  *  - a=pay   : arma el cobro en Mercado Pago (Checkout Pro) para la invitación de un invitado y devuelve el link de pago.
  *  - a=check : cuando el invitado vuelve de Mercado Pago, confirma el pago y lo anota.
+ *  - a=sug   : guarda una sugerencia de acompañante (nombre y WhatsApp), cifrada desde la página: acá no se puede leer.
  *  - revisarPagos(): corre sola cada 10 minutos y anota los pagos nuevos (por ejemplo, los de Rapipago / Pago Fácil).
  * Los pagos se anotan en eventos/pagos.json del sitio elquincho.github.io, sin nombres: solo un código por invitado.
  *
@@ -16,6 +17,7 @@
 var REPO = 'elquincho/elquincho.github.io';
 var SITE = 'https://elquincho.github.io/eventos/';
 var PAGOS_PATH = 'eventos/pagos.json';
+var SUG_PATH = 'eventos/sugerencias.json';
 var REF = 'EQ1.';
 
 function prop_(k) {
@@ -40,6 +42,7 @@ function doGet(e) {
   try {
     if (p.a === 'pay') return json_(pay_(p.d, p.q));
     if (p.a === 'check') return json_(check_(p.id));
+    if (p.a === 'sug') return json_(sug_(p.d, p.c));
     return json_({ ok: true, servicio: 'El Quincho cobros' });
   } catch (err) {
     console.error(err);
@@ -98,6 +101,24 @@ function pay_(d, q) {
   return { ok: true, url: j.init_point };
 }
 
+/* ---------- sugerencias de acompañantes ---------- */
+function sug_(d, c) {
+  var inv;
+  try { inv = JSON.parse(b64d_(d)); } catch (x) { return { ok: false }; }
+  if (!inv || !/^[a-z0-9]{12,40}$/.test(String(inv.t || '')) || !inv.e) return { ok: false };
+  c = String(c || '');
+  if (!/^[A-Za-z0-9+/=]{300,400}$/.test(c)) return { ok: false };
+  var h = hash_(inv.t), res = { ok: true };
+  escribir_(SUG_PATH, 'Nueva sugerencia', function (cur) {
+    var S = (cur && cur.s) || [];
+    if (S.filter(function (x) { return x.h === h; }).length >= 10) { res = { ok: false, msg: 'Ya mandaste varias sugerencias. Escribinos por WhatsApp.' }; return null; }
+    if (S.length >= 2000) S = S.slice(-1500);
+    S.push({ id: Utilities.getUuid().replace(/-/g, '').slice(0, 14), h: h, e: String(inv.e).replace(/[^a-zA-Z0-9_-]/g, ''), at: Date.now(), c: c });
+    return { updated: Date.now(), s: S };
+  });
+  return res;
+}
+
 /* ---------- confirmar y anotar pagos ---------- */
 function mp_(url) {
   var r = UrlFetchApp.fetch(url, { muteHttpExceptions: true, headers: { Authorization: 'Bearer ' + prop_('MP_TOKEN') } });
@@ -139,19 +160,25 @@ function revisarPagos() {
   guardar_(found);
 }
 function guardar_(nuevos) {
-  var lock = LockService.getScriptLock();
-  lock.waitLock(30000);
-  try {
-    var cur = ghJson_(PAGOS_PATH), P = (cur.json && cur.json.p) || {}, changed = false;
+  escribir_(PAGOS_PATH, 'Actualizar pagos', function (cur) {
+    var P = (cur && cur.p) || {}, changed = false;
     for (var id in nuevos) {
       var a = P[id], b = nuevos[id];
       if (!a || a.st !== b.st || a.amt !== b.amt) { P[id] = b; changed = true; }
     }
-    if (!changed) return;
-    var body = JSON.stringify({ updated: Date.now(), p: P }, null, 1) + '\n';
-    var payload = { message: 'Actualizar pagos', content: Utilities.base64Encode(body, Utilities.Charset.UTF_8), branch: 'main' };
+    return changed ? { updated: Date.now(), p: P } : null;
+  });
+}
+function escribir_(path, msg, fn) {
+  var lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    var cur = ghJson_(path), next = fn(cur.json);
+    if (!next) return;
+    var body = JSON.stringify(next, null, 1) + '\n';
+    var payload = { message: msg, content: Utilities.base64Encode(body, Utilities.Charset.UTF_8), branch: 'main' };
     if (cur.sha) payload.sha = cur.sha;
-    var r = UrlFetchApp.fetch('https://api.github.com/repos/' + REPO + '/contents/' + PAGOS_PATH, {
+    var r = UrlFetchApp.fetch('https://api.github.com/repos/' + REPO + '/contents/' + path, {
       method: 'put', contentType: 'application/json', muteHttpExceptions: true,
       headers: { Authorization: 'Bearer ' + prop_('GH_TOKEN'), Accept: 'application/vnd.github+json' }, payload: JSON.stringify(payload)
     });
