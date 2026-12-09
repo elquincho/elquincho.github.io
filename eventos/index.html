@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta property="og:title" content="El Quincho · Eventos"><meta property="og:description" content="Próximos eventos en Villa Ascasubi · Entradas anticipadas">
+<meta property="og:image" content="https://elquincho.github.io/preview-carta.jpg"><meta property="og:url" content="https://elquincho.github.io/eventos/"><meta name="theme-color" content="#0c0c0c">
+<link rel="icon" href="../logo.png">
+<title>El Quincho · Eventos</title>
+<style>body{margin:0}[hidden]{display:none!important}:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Open+Sans:wght@400;600;700&display=swap">
+<style>
+/* Layout: the printed menu's look — logo over the venue photo, copper spaced labels; cartelera = one flyer card per event; invitación = one card with steppers per option and a big pay bar. Single dark look on purpose, matching El Quincho's printed material. */
+:root{--bg:#0c0c0c;--card:#161514;--fg:#f6f4f1;--muted:#a59f98;--accent:#d6955a;--line:#2c2a28;--ok:#8fd3a8;--bad:#f0a08a;
+  --f-script:"Great Vibes","Snell Roundhand",cursive;--f-body:"Open Sans",ui-sans-serif,system-ui,sans-serif;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:16px;line-height:1.45;overflow-x:clip}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+#bg{position:fixed;inset:0;z-index:-1;background:linear-gradient(rgba(12,12,12,.55),rgba(12,12,12,.93) 45%),url(../fondo.jpg) center top/cover no-repeat}
+.wrap{max-width:560px;margin:0 auto;padding-left:max(18px,env(safe-area-inset-left,0px));padding-right:max(18px,env(safe-area-inset-right,0px))}
+header{text-align:center;padding-block:36px 14px}
+header img{display:block;margin:0 auto;width:min(280px,74%);height:auto}
+.place{margin-top:12px;font-size:12px;letter-spacing:.5em;text-transform:uppercase;padding-left:.5em}
+h1{font-family:var(--f-script);font-weight:400;font-size:52px;line-height:1.05;text-align:center;margin:18px 0 4px}
+.rule{width:48px;height:2px;background:var(--accent);margin:0 auto 18px}
+.lbl{font-size:12px;letter-spacing:.32em;text-transform:uppercase;color:var(--accent);font-weight:600}
+.muted{color:var(--muted)}
+a{color:var(--accent)}
+.ev{background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden;margin-bottom:22px}
+.ev img{display:block;width:100%;height:auto;background:#222}
+.ev .b{padding:18px}
+.ev .lbl{letter-spacing:.16em}
+.ev h2{font-size:24px;line-height:1.15;margin:6px 0 6px;text-wrap:balance}
+.ev .when{font-weight:600}
+.ev .desc{color:var(--muted);margin:10px 0 0;white-space:pre-line}
+.opt{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
+.opt:first-child{border-top:0}
+.opt .n{flex:1}.opt .n small{display:block;color:var(--muted);font-size:13.5px}
+.opt .p{font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
+.opts{margin-top:14px}
+.step{display:flex;align-items:center;gap:6px}
+.step button{width:44px;height:44px;border-radius:999px;border:1px solid var(--accent);background:transparent;color:var(--accent);font:600 22px/1 var(--f-body);cursor:pointer}
+.step button:disabled{opacity:.3;cursor:default}
+.step output{width:26px;text-align:center;font-weight:700;font-variant-numeric:tabular-nums}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:54px;padding:0 18px;border:0;border-radius:14px;background:var(--accent);color:#111;font:700 17px var(--f-body);text-decoration:none;cursor:pointer}
+.btn.ghost{background:transparent;border:1px solid var(--accent);color:var(--accent)}
+.btn:disabled{opacity:.45;cursor:default}
+.btn:focus-visible,.step button:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
+.tot{display:flex;justify-content:space-between;align-items:baseline;margin:16px 0 12px;font-size:18px}
+.tot b{font-size:24px;font-variant-numeric:tabular-nums}
+.pm{font-size:13.5px;color:var(--muted);text-align:center;margin:12px 0 0}
+.hi{text-align:center;padding:10px 0 6px}
+.hi .who{font-size:24px;font-weight:600;margin:6px 0 2px}
+.state{text-align:center;padding:22px 18px;border-radius:18px;background:var(--card);border:1px solid var(--line);margin-bottom:22px}
+.state .ic{width:56px;height:56px;border-radius:50%;margin:0 auto 10px;display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:700}
+.state.ok .ic{background:rgba(143,211,168,.16);color:var(--ok)}
+.state.wait .ic{background:rgba(214,149,90,.16);color:var(--accent)}
+.state.bad .ic{background:rgba(240,160,138,.16);color:var(--bad)}
+.state h2{margin:0 0 6px;font-size:22px}
+.state p{margin:6px 0 0;color:var(--muted)}
+.err{color:var(--bad);text-align:center;font-size:14.5px;margin:10px 0 0}
+.empty{text-align:center;color:var(--muted);padding:26px 0}
+footer{margin-top:30px;padding-block:20px 36px;border-top:1px solid var(--line);text-align:center;color:var(--muted);font-size:13px}
+footer a{color:var(--muted)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<div id="bg" aria-hidden="true"></div>
+<header class="wrap"><a href="./" aria-label="Eventos de El Quincho"><img src="../logo.png" alt="El Quincho"></a><div class="place">Villa Ascasubi</div></header>
+<main class="wrap" id="app"><div class="empty">Cargando…</div></main>
+<footer class="wrap">El Quincho · Calle Alberdi, Villa Ascasubi<br><a href="../">Carta de bebidas</a> · <a href="../menu/">Nuestra Cocina</a></footer>
+<script>
+{
+const $=s=>document.querySelector(s);
+const app=$('#app');
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=n=>'$'+Math.round(Number(n)||0).toLocaleString('es-AR');
+const PM='Débito, crédito (con cuotas), dinero en Mercado Pago, Rapipago o Pago Fácil. No hace falta tener cuenta de Mercado Pago.';
+const WA_DEF='5493571571936';
+let DATA=null,WA=WA_DEF;
+
+function todayStr(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function evDate(e){if(!e.date)return null;const [y,m,d]=e.date.split('-').map(Number);return new Date(y,m-1,d)}
+function whenTxt(e){const d=evDate(e);let s=d?d.toLocaleDateString('es-AR',{weekday:'long',day:'numeric',month:'long'}):'';s=s.charAt(0).toUpperCase()+s.slice(1);return s+(e.time?' · '+e.time+' hs':'')}
+const upcoming=e=>!e.date||e.date>=todayStr();
+function b64d(s){s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';const bin=atob(s);const u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return new TextDecoder().decode(u)}
+function readInvite(raw){try{const o=JSON.parse(b64d(raw));if(!o||typeof o.t!=='string'||!/^[a-z0-9]{12,40}$/.test(o.t)||typeof o.e!=='string')return null;o.p=Math.max(1,Math.min(30,parseInt(o.p,10)||1));o.n=String(o.n||'').slice(0,80);return o}catch(_){return null}}
+async function hashOf(t){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('eq|'+t));return Array.from(new Uint8Array(b),x=>x.toString(16).padStart(2,'0')).join('').slice(0,32)}
+async function getJSON(u){const r=await fetch(u+(u.includes('?')?'&':'?')+'v='+Date.now(),{cache:'no-store'});if(!r.ok)throw new Error(r.status);return r.json()}
+const waLink=txt=>'https://wa.me/'+WA+'?text='+encodeURIComponent(txt);
+
+function evCard(e,inner){
+  return `<article class="ev">${e.img?`<img src="${esc(e.img)}" alt="Flyer de ${esc(e.name)}" loading="lazy">`:''}<div class="b"><div class="lbl">${esc(whenTxt(e))}</div><h2>${esc(e.name)}</h2>${e.desc?`<p class="desc">${esc(e.desc)}</p>`:''}${inner||''}</div></article>`;
+}
+
+/* ---------- cartelera ---------- */
+function showList(){
+  const evs=(DATA.eventos||[]).filter(upcoming).sort((a,b)=>String(a.date).localeCompare(String(b.date)));
+  let h='<h1>Próximos eventos</h1><div class="rule"></div>';
+  if(!evs.length){app.innerHTML=h+'<div class="empty">Pronto anunciamos el próximo evento.</div>';return}
+  h+=evs.map(e=>evCard(e,`<div class="opts">${(e.opts||[]).map(o=>`<div class="opt"><div class="n">${esc(o.name)}${o.desc?`<small>${esc(o.desc)}</small>`:''}</div><div class="p">${fmt(o.price)}</div></div>`).join('')}</div>
+    <p class="muted" style="font-size:14px;margin:12px 0 14px">Ingreso solo con invitación. Si ya la recibiste, comprá tu entrada desde el link que te mandamos.</p>
+    <a class="btn ghost" href="${waLink('Hola! Quisiera una invitación para '+e.name+' ('+whenTxt(e)+').')}" target="_blank" rel="noopener">Pedir invitación por WhatsApp</a>`)).join('');
+  app.innerHTML=h;
+}
+
+/* ---------- invitación personal ---------- */
+let INV=null,EV=null,Q={},PAID=null;
+async function showInvite(inv){
+  INV=inv;EV=(DATA.eventos||[]).find(e=>e.id===inv.e)||null;
+  const first=esc(inv.n.split(' ')[0]||'');
+  let h=`<div class="hi"><div class="lbl">Invitación</div><div class="who">${first?'Hola '+first+'!':'¡Hola!'}</div><div class="muted">${inv.p} ${inv.p>1?'personas':'persona'} en tu reserva</div></div>`;
+  if(!EV){app.innerHTML=h+stateBox('bad','!','No encontramos este evento','Puede que todavía no esté publicado o que ya haya terminado. Escribinos y lo vemos.')+waBtn('Hola! Abrí mi invitación y no aparece el evento.');return}
+  const h0=await hashOf(inv.t);
+  PAID=paidFor(h0);
+  if(PAID.ok){app.innerHTML=h+stateBox('ok','✓','Tu entrada está paga',`Pagaste ${fmt(PAID.amt)}. En la puerta ingresás con tu nombre, que ya figura en la lista.`)+evCard(EV);return}
+  if(!upcoming(EV)){app.innerHTML=h+evCard(EV,'<p class="err">Este evento ya pasó.</p>');return}
+  if(!EV.venta||!DATA.svc){app.innerHTML=h+evCard(EV,'<p class="muted" style="margin-top:14px">La venta online de este evento todavía no está abierta. Escribinos y te avisamos.</p>'+waBtn('Hola! Quiero pagar mi entrada para '+EV.name+'.'));return}
+  const opts=EV.opts||[];Q={};if(opts.length===1)Q[opts[0].id]=inv.p;
+  app.innerHTML=h+(PAID.pend?stateBox('wait','…','Tenés un pago en proceso','Si pagaste en efectivo, se acredita cuando lo abonás en Rapipago o Pago Fácil. Si ya lo hiciste, no hace falta pagar de nuevo.'):'')+evCard(EV,`<div class="opts" id="opts"></div><div class="tot"><span>Total</span><b id="tot">$0</b></div><button class="btn" id="pay" disabled>Elegí tus entradas</button><p class="err" id="perr" hidden></p><p class="pm">${PM}</p>`);
+  drawOpts();
+}
+function used(){return Object.values(Q).reduce((s,n)=>s+n,0)}
+function total(){return (EV.opts||[]).reduce((s,o)=>s+(Q[o.id]||0)*(Number(o.price)||0),0)}
+function drawOpts(){
+  const u=used(),left=INV.p-u;
+  $('#opts').innerHTML=(EV.opts||[]).map(o=>{const q=Q[o.id]||0;return `<div class="opt"><div class="n">${esc(o.name)}<small>${fmt(o.price)} por persona${o.desc?' · '+esc(o.desc):''}</small></div><div class="step"><button data-o="${esc(o.id)}" data-d="-1" aria-label="Quitar ${esc(o.name)}"${q?'':' disabled'}>−</button><output aria-live="polite">${q}</output><button data-o="${esc(o.id)}" data-d="1" aria-label="Agregar ${esc(o.name)}"${left>0?'':' disabled'}>+</button></div></div>`}).join('')+
+    (INV.p>1?`<div class="muted" style="font-size:13.5px;padding-top:8px">${left>0?`Podés elegir ${left} ${left===1?'entrada más':'entradas más'} (hasta ${INV.p} en total).`:'Ya elegiste las entradas de toda tu reserva.'}</div>`:'');
+  const t=total(),b=$('#pay');$('#tot').textContent=fmt(t);b.disabled=!u;b.textContent=u?'Pagar '+fmt(t):'Elegí tus entradas';
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-o]');if(!b||!EV)return;const id=b.dataset.o,d=+b.dataset.d;const q=(Q[id]||0)+d;if(q<0||used()+d>INV.p)return;Q[id]=q;drawOpts()});
+document.addEventListener('click',async e=>{if(e.target.id!=='pay'||!EV)return;const b=e.target,er=$('#perr');er.hidden=true;b.disabled=true;b.textContent='Abriendo Mercado Pago…';
+  const q=Object.entries(Q).filter(([,n])=>n>0).map(([k,n])=>k+':'+n).join(',');
+  try{
+    const r=await fetch(DATA.svc+'?a=pay&d='+encodeURIComponent(RAW)+'&q='+encodeURIComponent(q));const j=await r.json();
+    if(j.ok&&j.url){location.href=j.url;return}
+    throw new Error(j.paid?'Esta entrada ya figura como paga. Si creés que es un error, escribinos.':(j.msg||'No se pudo iniciar el pago.'));
+  }catch(x){er.textContent=(x&&x.message&&!/fetch|network|json/i.test(x.message))?x.message:'No se pudo conectar con Mercado Pago. Probá de nuevo en un rato.';er.hidden=false;drawOpts()}
+});
+function paidFor(h){const out={ok:false,pend:false,amt:0};const P=(DATA.pagos&&DATA.pagos.p)||{};for(const k in P){const p=P[k];if(p.h!==h)continue;if(p.st==='approved'){out.ok=true;out.amt+=Number(p.amt)||0}else if(p.st==='pending'||p.st==='in_process')out.pend=true}return out}
+const stateBox=(k,ic,t,p)=>`<div class="state ${k}"><div class="ic" aria-hidden="true">${ic}</div><h2>${esc(t)}</h2><p>${esc(p)}</p></div>`;
+const waBtn=t=>`<a class="btn ghost" style="margin-top:14px" href="${waLink(t)}" target="_blank" rel="noopener">Escribinos por WhatsApp</a>`;
+
+/* ---------- vuelta de Mercado Pago ---------- */
+async function showReturn(qs){
+  const inv=readInvite(qs.get('d')||'');const pid=qs.get('payment_id')||qs.get('collection_id');let st=qs.get('status')||qs.get('collection_status')||'';
+  const back=inv?'./#i='+encodeURIComponent(qs.get('d')):'./';
+  app.innerHTML='<div class="empty">Confirmando tu pago…</div>';
+  let amt=0;
+  if(pid&&pid!=='null'&&DATA.svc){try{const r=await fetch(DATA.svc+'?a=check&id='+encodeURIComponent(pid));const j=await r.json();if(j.ok){st=j.st;amt=j.amt}}catch(_){}}
+  const ev=inv&&(DATA.eventos||[]).find(e=>e.id===inv.e);
+  let h;
+  if(st==='approved')h=stateBox('ok','✓','¡Listo, entrada paga!',(amt?`Recibimos ${fmt(amt)}. `:'')+'Ya figurás en la lista: en la puerta ingresás con tu nombre. ¡Te esperamos!');
+  else if(st==='pending'||st==='in_process')h=stateBox('wait','…','Pago pendiente','Si elegiste pagar en efectivo, se confirma cuando lo abonás en Rapipago o Pago Fácil. Te esperamos.');
+  else h=stateBox('bad','!','El pago no se completó','No se te cobró nada. Podés intentarlo de nuevo desde tu invitación.')+`<a class="btn" href="${esc(back)}">Volver a mi invitación</a>`;
+  app.innerHTML=h+(ev?evCard(ev):'');
+  history.replaceState(null,'',st==='approved'||st==='pending'||st==='in_process'?back:location.pathname+location.search);
+}
+
+let RAW='';
+async function route(){
+  const qs=new URLSearchParams(location.search);
+  const m=location.hash.match(/^#i=(.+)$/);
+  if(qs.get('r')==='1')return showReturn(qs);
+  if(m){RAW=decodeURIComponent(m[1]);const inv=readInvite(RAW);if(!inv){app.innerHTML=stateBox('bad','!','Link incompleto','Abrí el link tal cual te llegó por WhatsApp, sin cortarlo.')+waBtn('Hola! El link de mi invitación no abre.');return}return showInvite(inv)}
+  showList();
+}
+(async()=>{
+  try{DATA=await getJSON('eventos.json')}catch(_){app.innerHTML='<div class="empty">No pudimos cargar los eventos. Probá de nuevo en un rato.</div>';return}
+  if(DATA.wa)WA=String(DATA.wa).replace(/\D/g,'')||WA_DEF;
+  try{DATA.pagos=await getJSON('pagos.json')}catch(_){DATA.pagos={p:{}}}
+  route();
+})();
+window.addEventListener('hashchange',()=>{if(DATA)route()});
+}
+</script>
+</body></html>
