@@ -68,6 +68,9 @@ a{color:var(--accent)}
 .cp dt{color:var(--muted)}.cp dd{margin:0;text-align:right;font-weight:600;overflow-wrap:anywhere}
 .cp .ok{margin-top:14px;padding-top:12px;border-top:1px dashed #3a3029;text-align:center;color:var(--ok);font-weight:700}
 .cpb{display:grid;gap:10px;margin-bottom:22px}
+.dat .seg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.dat .seg button{min-height:46px;border-radius:12px;border:1px solid var(--line);background:#0f0e0e;color:var(--fg);font:600 15px var(--f-body);cursor:pointer}
+.dat .seg button[aria-pressed=true]{border-color:var(--accent);color:var(--accent);background:rgba(214,149,90,.12)}
 .sug{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;margin-bottom:22px}
 .sug h3{margin:4px 0 4px;font-size:19px}
 .sug p{margin:0 0 12px;color:var(--muted);font-size:14.5px}
@@ -132,11 +135,11 @@ async function showInvite(inv){
   if(!EV){app.innerHTML=h+stateBox('bad','!','No encontramos este evento','Puede que todavía no esté publicado o que ya haya terminado. Escribinos y lo vemos.')+waBtn('Hola! Abrí mi invitación y no aparece el evento.');return}
   const h0=await hashOf(inv.t);
   PAID=paidFor(h0);
-  if(PAID.ok){app.innerHTML=h+stateBox('ok','✓','Tu entrada está paga','En la puerta ingresás con tu nombre, que ya figura en la lista.')+cpBox(inv,EV,PAID.list)+evCard(EV)+sugBox();return}
+  if(PAID.ok){app.innerHTML=h+stateBox('ok','✓','Tu entrada está paga','En la puerta ingresás con tu nombre, que ya figura en la lista.')+cpBox(inv,EV,PAID.list)+evCard(EV)+datBox()+sugBox();return}
   if(!upcoming(EV)){app.innerHTML=h+evCard(EV,'<p class="err">Este evento ya pasó.</p>');return}
-  if(!EV.venta||!DATA.svc){app.innerHTML=h+evCard(EV,'<p class="muted" style="margin-top:14px">La venta online de este evento todavía no está abierta. Escribinos y te avisamos.</p>'+waBtn('Hola! Quiero pagar mi entrada para '+EV.name+'.'))+sugBox();return}
+  if(!EV.venta||!DATA.svc){app.innerHTML=h+evCard(EV,'<p class="muted" style="margin-top:14px">La venta online de este evento todavía no está abierta. Escribinos y te avisamos.</p>'+waBtn('Hola! Quiero pagar mi entrada para '+EV.name+'.'))+datBox()+sugBox();return}
   const opts=EV.opts||[];Q={};if(opts.length===1)Q[opts[0].id]=inv.p;
-  app.innerHTML=h+(PAID.pend?stateBox('wait','…','Tenés un pago en proceso','Si pagaste en efectivo, se acredita cuando lo abonás en Rapipago o Pago Fácil. Si ya lo hiciste, no hace falta pagar de nuevo.'):'')+evCard(EV,`${dtoOn(EV)?`<div class="dto">${esc(dtoTxt(EV))}</div>`:''}<div class="opts" id="opts"></div><div class="tot"><span>Total</span><b id="tot">$0</b></div><div class="save" id="save" hidden></div><button class="btn" id="pay" disabled>Elegí tus entradas</button><p class="err" id="perr" hidden></p><p class="pm">${PM}</p>`)+sugBox();
+  app.innerHTML=h+(PAID.pend?stateBox('wait','…','Tenés un pago en proceso','Si pagaste en efectivo, se acredita cuando lo abonás en Rapipago o Pago Fácil. Si ya lo hiciste, no hace falta pagar de nuevo.'):'')+evCard(EV,`${dtoOn(EV)?`<div class="dto">${esc(dtoTxt(EV))}</div>`:''}<div class="opts" id="opts"></div><div class="tot"><span>Total</span><b id="tot">$0</b></div><div class="save" id="save" hidden></div><button class="btn" id="pay" disabled>Elegí tus entradas</button><p class="err" id="perr" hidden></p><p class="pm">${PM}</p>`)+datBox()+sugBox();
   drawOpts();
 }
 /* ---------- comprobante ---------- */
@@ -177,6 +180,25 @@ document.addEventListener('click',async e=>{if(e.target.id!=='cp-img'||!CP)retur
     if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:'Entrada El Quincho'})}catch(_){}}
     else{const u=URL.createObjectURL(blob);const a=document.createElement('a');a.href=u;a.download=fn;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}}
   catch(x){console.warn(x)}finally{b.disabled=false;b.textContent='Guardar mi entrada (imagen)'}});
+function datBox(){
+  if(!DATA.svc||!DATA.pk||!INV)return '';let done=false;try{done=!!localStorage.getItem('eq-dat-'+INV.t)}catch(_){}
+  if(done)return '';
+  return `<section class="sug dat" aria-labelledby="dt-t"><div class="lbl">Opcional</div><h3 id="dt-t">Contanos un poco de vos</h3><p>Lo usamos solo para organizar mejor los eventos y para avisarte de algo especial en tu cumple. No se publica en ningún lado.</p>
+  <form id="dtf" novalidate><label>Sexo</label><div class="seg" role="group" aria-label="Sexo">${[['F','Mujer'],['M','Hombre'],['X','Prefiero no decir']].map(([k,l])=>`<button type="button" data-sx="${k}" aria-pressed="false">${l}</button>`).join('')}</div>
+  <label for="dt-b">Fecha de nacimiento</label><input id="dt-b" type="date" max="${todayStr()}" min="1920-01-01">
+  <button class="btn ghost" id="dt-go" type="submit">Guardar mis datos</button><p class="err" id="dt-err" hidden></p><p class="okmsg" id="dt-ok" hidden></p></form></section>`;
+}
+let DSX='';
+document.addEventListener('click',e=>{const b=e.target.closest('[data-sx]');if(!b)return;DSX=b.dataset.sx;b.parentNode.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)))});
+document.addEventListener('submit',async e=>{if(e.target.id!=='dtf')return;e.preventDefault();
+  const bd=$('#dt-b').value,er=$('#dt-err'),ok=$('#dt-ok'),b=$('#dt-go');er.hidden=true;
+  if(!DSX&&!bd){er.textContent='Completá al menos uno de los dos datos.';er.hidden=false;return}
+  if(bd&&(bd>todayStr()||bd<'1920-01-01')){er.textContent='Revisá la fecha de nacimiento.';er.hidden=false;return}
+  b.disabled=true;b.textContent='Guardando…';
+  try{const enc=await encSug({k:'d',s:DSX==='X'?'':DSX,b:bd||''});const r=await fetch(DATA.svc+'?a=sug&d='+encodeURIComponent(RAW)+'&c='+encodeURIComponent(enc));const j=await r.json();if(!j.ok)throw new Error(j.msg||'');
+    try{localStorage.setItem('eq-dat-'+INV.t,'1')}catch(_){}ok.textContent='¡Gracias! Ya guardamos tus datos.';ok.hidden=false;b.hidden=true}
+  catch(x){er.textContent='No se pudo guardar. Probá de nuevo en un rato.';er.hidden=false;b.disabled=false;b.textContent='Guardar mis datos'}
+});
 function sugBox(){
   if(!DATA.svc||!DATA.pk)return '';
   return `<section class="sug" aria-labelledby="sg-t"><div class="lbl">Sumá a alguien</div><h3 id="sg-t">¿Querés que invitemos a alguien más?</h3><p>Dejanos su nombre y su WhatsApp. Lo revisamos y, si hay lugar, le mandamos su invitación.</p>
@@ -190,7 +212,7 @@ async function encSug(obj){
   const k=await crypto.subtle.importKey('spki',der,{name:'RSA-OAEP',hash:'SHA-256'},false,['encrypt']);
   let o={...obj};let b=new TextEncoder().encode(JSON.stringify(o));
   while(b.length>190&&o.c){o.c=o.c.slice(0,-5);b=new TextEncoder().encode(JSON.stringify(o))}
-  while(b.length>190){o.n=o.n.slice(0,-3);b=new TextEncoder().encode(JSON.stringify(o))}
+  while(b.length>190&&o.n){o.n=o.n.slice(0,-3);b=new TextEncoder().encode(JSON.stringify(o))}
   const c=new Uint8Array(await crypto.subtle.encrypt({name:'RSA-OAEP'},k,b));let s='';c.forEach(x=>s+=String.fromCharCode(x));return btoa(s);
 }
 document.addEventListener('submit',async e=>{if(e.target.id!=='sgf')return;e.preventDefault();

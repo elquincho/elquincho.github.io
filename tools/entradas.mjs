@@ -132,7 +132,7 @@ function sugerencias(dir) {
   const clave = one(load(dir, 'clave.json', {}));
   if (!clave.priv) { console.log(JSON.stringify({ ops: [], resumen: ['Falta meta/clave'] })); return; }
   const key = crypto.createPrivateKey({ key: Buffer.from(clave.priv, 'base64'), format: 'der', type: 'pkcs8' });
-  const have = new Set(docs(load(dir, 'sug.json', [])).map(d => String(d.id)));
+  const have = new Set([...docs(load(dir, 'sug.json', [])), ...docs(load(dir, 'dat.json', []))].map(d => String(d.id)));
   const guests = docs(load(dir, 'guests.json', []));
   const byHash = {}; for (const g of guests) if (g.ptok) byHash[hashOf(g.ptok)] = g;
   const evs = Object.fromEntries(docs(load(dir, 'eventos.json', [])).map(e => [e.id, e]));
@@ -146,6 +146,15 @@ function sugerencias(dir) {
     try { d = JSON.parse(crypto.privateDecrypt({ key, padding: crypto.constants.RSA_PKCS1_OAEP_PADDING, oaepHash: 'sha256' }, Buffer.from(String(x.c), 'base64')).toString('utf8')); }
     catch { resumen.push(`Sugerencia ${id}: no se pudo leer`); continue; }
     const g = byHash[x.h] || null;
+    if (d && d.k === 'd') { // datos del propio invitado: sexo y fecha de nacimiento
+      if (!g) continue;
+      const sx = d.s === 'F' || d.s === 'M' ? d.s : null;
+      const nac = /^\d{4}-\d{2}-\d{2}$/.test(String(d.b || '')) ? d.b : null;
+      if (!sx && !nac) continue;
+      ops.push({ op: 'set', path: 'datos/' + id, data: { guestId: g.id, sx, nac, at: Number(x.at) || Date.now() } });
+      resumen.push(`${g.name} completó sus datos`);
+      continue;
+    }
     const data = {
       name: clean(d.n).slice(0, 60), tel: clean(d.t).replace(/[^\d+ ()-]/g, '').slice(0, 24), note: clean(d.c).slice(0, 120),
       by: g ? g.name : 'Invitado sin identificar', byId: g ? g.id : null, ev: x.e || null, evName: (evs[x.e] || {}).name || '',
