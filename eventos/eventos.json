@@ -1,28 +1,28 @@
 {
- "updated": 1796849262471,
+ "updated": 1796861161518,
  "svc": "https://script.google.com/macros/s/AKfycbxjO7nDadwusjGeMGwfwRf0UqwPMXHiQUesjwv0MQ9uFYYKh4EInhV0nmgTLNIRtqAw/exec",
  "wa": "5493571314230",
  "pk": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAm53Y7opG3vclj04xbam3oYnastnLU7L7lPRJLZDxe6j7M56jvsXykTnB3HTOr7dBb45CKriIjD6ribxvG5iGz4H42u0YfrN2n834NWojs4jpfKYViqUaXgVKEHICyO6/LRjFRvCRPoZbSlUP8feP9v8mwGNhj7hQ5+X8DvQuc1ims+jCQrTHY71htt1hIU/Xxykhq6OCX5IbllNb0eTf0jdrvcYh47LxyCebOY1Ct5PAn3/qCazH8OHXgyVxJ/9vGZ2z/fsjzvWR9FIBjzmq44pZMdGu3vWYLyVr28pLrNT7n2pg34HG/F1dm65lpYy9OKQi5lcio1mEPCKG6bvazQIDAQAB",
  "eventos": [
   {
-   "id": "prueba-by68",
-   "name": "prueba",
-   "date": "2026-12-10",
-   "time": "14:00",
-   "desc": "",
+   "id": "despedida-2026",
+   "name": "Despedida de año",
+   "date": "2026-12-19",
+   "time": "22:00",
+   "desc": "Música en vivo \nMenú de entrada, parrillada libre, degustación de carne al asador y postre. Bebidas aparte, de la carta de El Quincho.",
    "img": "",
    "opts": [
     {
-     "id": "ent",
-     "name": "Entrada",
-     "price": 500,
-     "desc": ""
+     "id": "cena",
+     "name": "Cena + Show",
+     "price": 40000,
+     "desc": "Entrada, parrillada libre, carne al asador y postre"
     }
    ],
    "venta": true,
    "dto": {
     "pct": 10,
-    "hasta": "2026-12-09"
+    "hasta": ""
    }
   }
  ]
