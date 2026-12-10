@@ -14,6 +14,48 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import { createRequire } from 'node:module';
+const require = createRequire(import.meta.url);
+const jpeg = require('./vendor/jpeg-js/index.js');
+const SITE = 'https://elquincho.github.io/eventos/';
+
+// Imagen chica para la vista previa de WhatsApp (ancho 600 px, JPEG liviano)
+function ogImage(buf) {
+  try {
+    const src = jpeg.decode(buf, { useTArray: true, maxMemoryUsageInMB: 512 });
+    const W = Math.min(600, src.width), H = Math.round(src.height * W / src.width);
+    const out = Buffer.alloc(W * H * 4), sx = src.width / W, sy = src.height / H;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      // promedio de la caja de píxeles de origen (achica sin serruchos)
+      const x0 = Math.floor(x * sx), x1 = Math.max(x0 + 1, Math.floor((x + 1) * sx)), y0 = Math.floor(y * sy), y1 = Math.max(y0 + 1, Math.floor((y + 1) * sy));
+      let r = 0, g = 0, b = 0, n = 0;
+      for (let yy = y0; yy < y1; yy++) for (let xx = x0; xx < x1; xx++) { const i = (yy * src.width + xx) * 4; r += src.data[i]; g += src.data[i + 1]; b += src.data[i + 2]; n++; }
+      const o = (y * W + x) * 4; out[o] = r / n; out[o + 1] = g / n; out[o + 2] = b / n; out[o + 3] = 255;
+    }
+    let q = 78, enc;
+    do { enc = jpeg.encode({ data: out, width: W, height: H }, q).data; q -= 10; } while (enc.length > 250000 && q > 30);
+    return enc;
+  } catch (e) { return null; }
+}
+const escH = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+function evPage(e, ogUrl) {
+  const d = e.date ? new Date(e.date + 'T12:00:00').toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'America/Argentina/Cordoba' }) : '';
+  const desc = [d && d.charAt(0).toUpperCase() + d.slice(1), e.time ? e.time + ' hs' : '', 'El Quincho · Villa Ascasubi'].filter(Boolean).join(' · ');
+  return `<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${escH(e.name)} · El Quincho</title>
+<meta property="og:type" content="website"><meta property="og:site_name" content="El Quincho">
+<meta property="og:title" content="${escH(e.name)}"><meta property="og:description" content="${escH(desc)}">
+<meta property="og:url" content="${SITE}${e.id}/">
+${ogUrl ? `<meta property="og:image" content="${ogUrl}"><meta property="og:image:width" content="600"><meta name="twitter:card" content="summary_large_image">` : `<meta property="og:image" content="https://elquincho.github.io/preview-carta.jpg">`}
+<meta name="theme-color" content="#0c0c0c"><link rel="icon" href="../../logo.png">
+<style>body{margin:0;background:#0c0c0c;color:#f6f4f1;font:16px system-ui,sans-serif;display:grid;place-items:center;min-height:100vh}</style>
+</head><body><p>Abriendo tu invitación…</p>
+<script>location.replace('../'+location.search+(location.hash||''))</script>
+<noscript><a href="../" style="color:#d6955a">Ver eventos de El Quincho</a></noscript>
+</body></html>
+`;
+}
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 const EVDIR = path.join(ROOT, 'eventos');
@@ -42,7 +84,7 @@ function publicar(dir) {
   const imgs = Object.fromEntries(docs(load(dir, 'imgs.json', [])).map(d => [d.id, d]));
   const cobro = one(load(dir, 'cobro.json', {}));
   fs.mkdirSync(path.join(EVDIR, 'flyers'), { recursive: true });
-  const keep = new Set();
+  const keep = new Set(), keepPages = new Set();
   const out = [];
   for (const e of evs) {
     if (!e.pub) continue;
@@ -59,7 +101,14 @@ function publicar(dir) {
       if (!fs.existsSync(fp) || !fs.readFileSync(fp).equals(buf)) fs.writeFileSync(fp, buf);
       keep.add(fn);
       img = `flyers/${fn}?v=${crypto.createHash('md5').update(buf).digest('hex').slice(0, 8)}`;
+      if (ext === 'jpg') {
+        const og = ogImage(buf), ofn = `${id}-og.jpg`, ofp = path.join(EVDIR, 'flyers', ofn);
+        if (og) { if (!fs.existsSync(ofp) || !fs.readFileSync(ofp).equals(og)) fs.writeFileSync(ofp, og); keep.add(ofn); e._og = `${SITE}flyers/${ofn}?v=${crypto.createHash('md5').update(og).digest('hex').slice(0, 8)}`; }
+      }
     }
+    // página de cada evento: la usa el link de la invitación para que WhatsApp muestre el flyer
+    keepPages.add(id);
+    { const dir2 = path.join(EVDIR, id); fs.mkdirSync(dir2, { recursive: true }); const html = evPage({ ...e, id }, e._og || (img ? SITE + img : '')); const fp2 = path.join(dir2, 'index.html'); if (!fs.existsSync(fp2) || fs.readFileSync(fp2, 'utf8') !== html) fs.writeFileSync(fp2, html); }
     const opts = (Array.isArray(e.opts) ? e.opts : [])
       .filter(o => o && o.id && o.name && Number(o.price) > 0)
       .map(o => ({ id: String(o.id).replace(/[^a-zA-Z0-9_-]/g, ''), name: clean(o.name).slice(0, 80), price: Math.round(Number(o.price)), desc: clean(o.desc).slice(0, 160) }));
@@ -69,6 +118,8 @@ function publicar(dir) {
   }
   out.sort((a, b) => String(a.date).localeCompare(String(b.date)));
   for (const f of fs.readdirSync(path.join(EVDIR, 'flyers'))) if (!keep.has(f)) fs.unlinkSync(path.join(EVDIR, 'flyers', f));
+  // borrar páginas de eventos que ya no se publican
+  for (const f of fs.readdirSync(EVDIR, { withFileTypes: true })) if (f.isDirectory() && !['flyers'].includes(f.name) && !keepPages.has(f.name) && fs.existsSync(path.join(EVDIR, f.name, 'index.html'))) fs.rmSync(path.join(EVDIR, f.name), { recursive: true });
   const svc = typeof cobro.svcUrl === 'string' && /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(cobro.svcUrl.trim()) ? cobro.svcUrl.trim() : '';
   const wa = String(cobro.waPedidos || '').replace(/\D/g, '');
   const clave = one(load(dir, 'clave.json', {}));
