@@ -3,6 +3,8 @@
  *
  * Qué hace:
  *  - a=pay   : arma el cobro en Mercado Pago (Checkout Pro) para la invitación de un invitado y devuelve el link de pago.
+ *              También para las compras con el link general del evento: el nombre y el WhatsApp del comprador llegan
+ *              cifrados (parámetro c) y viajan así en el pago; solo la app los puede leer.
  *  - a=check : cuando el invitado vuelve de Mercado Pago, confirma el pago y lo anota.
  *  - a=sug   : guarda una sugerencia de acompañante (nombre y WhatsApp), cifrada desde la página: acá no se puede leer.
  *  - revisarPagos(): corre sola cada 10 minutos y anota los pagos nuevos (por ejemplo, los de Rapipago / Pago Fácil).
@@ -40,10 +42,10 @@ function todayStr_() { return Utilities.formatDate(new Date(), 'America/Argentin
 function doGet(e) {
   var p = (e && e.parameter) || {};
   try {
-    if (p.a === 'pay') return json_(pay_(p.d, p.q));
+    if (p.a === 'pay') return json_(pay_(p.d, p.q, p.c));
     if (p.a === 'check') return json_(check_(p.id));
     if (p.a === 'sug') return json_(sug_(p.d, p.c));
-    return json_({ ok: true, servicio: 'El Quincho cobros' });
+    return json_({ ok: true, servicio: 'El Quincho cobros', v: 2 });
   } catch (err) {
     console.error(err);
     return json_({ ok: false, msg: 'No se pudo iniciar el pago. Probá de nuevo en un rato.' });
@@ -51,16 +53,20 @@ function doGet(e) {
 }
 
 /* ---------- crear el cobro ---------- */
-function pay_(d, q) {
+function pay_(d, q, c) {
   var inv;
   try { inv = JSON.parse(b64d_(d)); } catch (x) { return { ok: false, msg: 'El link de la invitación está incompleto.' }; }
   if (!inv || !/^[a-z0-9]{12,40}$/.test(String(inv.t || '')) || !inv.e) return { ok: false, msg: 'El link de la invitación está incompleto.' };
-  var max = Math.max(1, Math.min(30, parseInt(inv.p, 10) || 1));
+  var gen = inv.g === 1 || inv.g === '1';
+  var max = Math.max(1, Math.min(gen ? 10 : 30, parseInt(inv.p, 10) || 1));
+  c = String(c || '');
+  if (gen && !/^[A-Za-z0-9+/=]{300,400}$/.test(c)) return { ok: false, msg: 'Faltan tus datos. Volvé a cargar tu nombre y tu WhatsApp.' };
   var data = ghJson_('eventos/eventos.json').json || {};
   var ev = (data.eventos || []).filter(function (x) { return x.id === inv.e; })[0];
   if (!ev) return { ok: false, msg: 'No encontramos el evento de tu invitación.' };
   if (!ev.venta) return { ok: false, msg: 'La venta online de este evento está cerrada.' };
   if (ev.date && ev.date < todayStr_()) return { ok: false, msg: 'Este evento ya pasó.' };
+  if (gen && !ev.gen) return { ok: false, msg: 'Este evento se vende solo con invitación personal.' };
 
   var opts = {}; (ev.opts || []).forEach(function (o) { opts[o.id] = o; });
   var items = [], qty = 0, sel = {};
@@ -72,7 +78,7 @@ function pay_(d, q) {
     qty += n; sel[o.id] = n;
   });
   if (!items.length) return { ok: false, msg: 'Elegí al menos una entrada.' };
-  if (qty > max) return { ok: false, msg: 'Tu invitación es para ' + max + (max > 1 ? ' personas.' : ' persona.') };
+  if (qty > max) return { ok: false, msg: gen ? 'Podés comprar hasta ' + max + ' entradas por compra.' : 'Tu invitación es para ' + max + (max > 1 ? ' personas.' : ' persona.') };
 
   var h = hash_(inv.t);
   var P = (ghJson_(PAGOS_PATH).json || {}).p || {};
@@ -83,7 +89,7 @@ function pay_(d, q) {
     items: items,
     payer: { name: String(inv.n || '').slice(0, 60) },
     external_reference: REF + h + '.' + ev.id,
-    metadata: { q: Object.keys(sel).map(function (k) { return k + ':' + sel[k]; }).join(',') },
+    metadata: gen ? { q: Object.keys(sel).map(function (k) { return k + ':' + sel[k]; }).join(','), c: c } : { q: Object.keys(sel).map(function (k) { return k + ':' + sel[k]; }).join(',') },
     back_urls: { success: back, pending: back, failure: back },
     auto_return: 'approved',
     statement_descriptor: 'EL QUINCHO',
@@ -143,11 +149,14 @@ function entry_(pay) {
   var parts = ref.slice(REF.length).split('.');
   var q = {};
   String((pay.metadata && pay.metadata.q) || '').split(',').forEach(function (s) { var kv = s.split(':'); if (kv[0] && +kv[1] > 0) q[kv[0]] = +kv[1]; });
-  return {
+  var out = {
     h: parts[0], e: parts[1] || '', amt: Number(pay.transaction_amount) || 0, q: q,
     tipo: pay.payment_type_id || '', st: pay.status || '',
     at: new Date(pay.date_approved || pay.date_created || Date.now()).getTime()
   };
+  var mc = pay.metadata && pay.metadata.c;
+  if (mc && /^[A-Za-z0-9+/=]{300,400}$/.test(String(mc))) out.c = String(mc); // datos cifrados del comprador (link general)
+  return out;
 }
 function check_(id) {
   if (!/^\d{5,20}$/.test(String(id || ''))) return { ok: false };

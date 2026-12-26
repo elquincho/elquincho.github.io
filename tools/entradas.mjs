@@ -51,7 +51,7 @@ ${ogUrl ? `<meta property="og:image" content="${ogUrl}"><meta property="og:image
 <meta name="theme-color" content="#0c0c0c"><link rel="icon" href="../../logo.png">
 <style>body{margin:0;background:#0c0c0c;color:#f6f4f1;font:16px system-ui,sans-serif;display:grid;place-items:center;min-height:100vh}</style>
 </head><body><p>Abriendo tu invitación…</p>
-<script>location.replace('../'+location.search+(location.hash||''))</script>
+<script>location.replace('../'+location.search+(location.hash||'#g=${e.id}'))</script>
 <noscript><a href="../" style="color:#d6955a">Ver eventos de El Quincho</a></noscript>
 </body></html>
 `;
@@ -114,7 +114,7 @@ function publicar(dir) {
       .map(o => ({ id: String(o.id).replace(/[^a-zA-Z0-9_-]/g, ''), name: clean(o.name).slice(0, 80), price: Math.round(Number(o.price)), desc: clean(o.desc).slice(0, 160) }));
     const pct = Math.round(Number(e.dto && e.dto.pct) || 0);
     const dto = pct >= 1 && pct <= 90 ? { pct, hasta: /^\d{4}-\d{2}-\d{2}$/.test(String(e.dto.hasta || '')) ? e.dto.hasta : '' } : null;
-    out.push({ id, name: clean(e.name).slice(0, 120), date: e.date || '', time: e.time || '', desc: clean(e.desc), img, opts, venta: !!e.venta && opts.length > 0, dto });
+    out.push({ id, name: clean(e.name).slice(0, 120), date: e.date || '', time: e.time || '', desc: clean(e.desc), img, opts, venta: !!e.venta && opts.length > 0, gen: !!e.venta && opts.length > 0 && e.gen !== false, dto });
   }
   out.sort((a, b) => String(a.date).localeCompare(String(b.date)));
   for (const f of fs.readdirSync(path.join(EVDIR, 'flyers'))) if (!keep.has(f)) fs.unlinkSync(path.join(EVDIR, 'flyers', f));
@@ -214,6 +214,36 @@ function sugerencias(dir) {
     if (!data.name) continue;
     ops.push({ op: 'set', path: 'sugerencias/' + id, data });
     resumen.push(`${data.name} (sugerido por ${data.by})`);
+  }
+  // compras con el link general del evento: crean el invitado en la lista
+  let P = {};
+  try { P = (JSON.parse(fs.readFileSync(path.join(EVDIR, 'pagos.json'), 'utf8')).p) || {}; } catch {}
+  const hb = {};
+  for (const [pid, p] of Object.entries(P)) (hb[p.h] = hb[p.h] || []).push({ id: pid, ...p });
+  for (const [h, list] of Object.entries(hb)) {
+    if (byHash[h]) continue; // ya está en la lista
+    const ap = list.filter(p => p.st === 'approved');
+    const withC = list.find(p => p.c);
+    if (!ap.length || !withC) continue;
+    let d;
+    try { d = JSON.parse(crypto.privateDecrypt({ key, padding: crypto.constants.RSA_PKCS1_OAEP_PADDING, oaepHash: 'sha256' }, Buffer.from(String(withC.c), 'base64')).toString('utf8')); }
+    catch { resumen.push(`Compra online ${ap[0].id}: no se pudieron leer los datos`); continue; }
+    if (!d || d.k !== 'c' || !/^[a-z0-9]{12,40}$/.test(String(d.x || '')) || hashOf(String(d.x)) !== h) continue;
+    const evId = ap[0].e || null, ev = evs[evId] || {};
+    const names = Object.fromEntries((ev.opts || []).map(o => [o.id, o.name]));
+    const q = {};
+    for (const p of ap) for (const [k, n] of Object.entries(p.q || {})) q[k] = (q[k] || 0) + (Number(n) || 0);
+    const qty = Object.values(q).reduce((s, n) => s + n, 0);
+    const pays = ap.map(p => ({ amount: Math.round(Number(p.amt) || 0), method: 'Mercado Pago', at: Number(p.at) || Date.now(), mp: String(p.id), online: true, q: p.q || {} }));
+    const name = clean(d.n).replace(/\s+/g, ' ').trim().slice(0, 60) || 'Compra online';
+    const data = {
+      name, tel: clean(d.t).replace(/[^\d+ ()-]/g, '').slice(0, 24), people: Math.max(1, qty), table: null, price: null,
+      note: 'Compró con el link general', pays, arrived: false, reminded: null, at: Math.min(...pays.map(x => x.at)),
+      ptok: String(d.x), ev: evId, tot: pays.reduce((s, x) => s + x.amount, 0),
+      opts: Object.entries(q).filter(([, n]) => n > 0).map(([k, n]) => `${n}× ${names[k] || k}`).join(', '), web: true
+    };
+    ops.push({ op: 'set', path: 'guests/w' + h.slice(0, 16), data });
+    resumen.push(`${name}: compró ${qty} ${qty === 1 ? 'entrada' : 'entradas'} con el link general`);
   }
   console.log(JSON.stringify({ ops, resumen }, null, 1));
 }

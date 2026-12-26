@@ -20,6 +20,7 @@
     }
    ],
    "venta": true,
+   "gen": true,
    "dto": {
     "pct": 10,
     "hasta": "2026-12-31"
