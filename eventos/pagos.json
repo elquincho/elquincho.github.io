@@ -1,5 +1,5 @@
 {
- "updated": 1796855796294,
+ "updated": 1798860871817,
  "p": {
   "193219086437": {
    "h": "4c1739666b4c5518e158c3e6ba57f658",
@@ -11,6 +11,17 @@
    "tipo": "account_money",
    "st": "approved",
    "at": 1796855788000
+  },
+  "198637067054": {
+   "h": "356fa0e8c1c34583028fc92cb869caeb",
+   "e": "prueba-de-cobro",
+   "amt": 100,
+   "q": {
+    "ent": 1
+   },
+   "tipo": "account_money",
+   "st": "approved",
+   "at": 1798860653000
   }
  }
 }
