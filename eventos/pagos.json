@@ -1,5 +1,5 @@
 {
- "updated": 1798860871817,
+ "updated": 1798900473172,
  "p": {
   "193219086437": {
    "h": "4c1739666b4c5518e158c3e6ba57f658",
@@ -22,6 +22,17 @@
    "tipo": "account_money",
    "st": "approved",
    "at": 1798860653000
+  },
+  "197518207373": {
+   "h": "94b4c53c4df6a60399836c935530e6ea",
+   "e": "pena-folklorica-o5ei",
+   "amt": 60000,
+   "q": {
+    "oqt3kr": 2
+   },
+   "tipo": "debit_card",
+   "st": "approved",
+   "at": 1798900448000
   }
  }
 }
